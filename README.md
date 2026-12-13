@@ -164,3 +164,9 @@ Use --side right when the right side faces the camera. For pull-ups, face the ca
 2. Run a side-view push-up, then run with --view front. Put the camera in front of your head with both arms visible and start at full extension. Confirm an even rep counts, uneven lowering gets a cue, and hiding an arm makes the active rep unassessable.
 3. Run a front-view pull-up. Click the bar, start at a hang, and confirm a full cycle counts, a partial cycle is incomplete, and losing required landmarks suspends the active rep.
 4. Confirm the overlay and workout summary match observations and pause, resume, reset, and quit work. Run each check in good lighting with a fixed camera. Use R to recalibrate after moving the camera.
+
+## Evaluate repetition events
+
+Export a JSON array with one object per session. Each object has participant_id, split (train, validation or test), expected_completed_ms and detected_completed_ms. The last two fields contain completed repetition end timestamps in milliseconds relative to the same recording start. Labelled and detected events are paired one to one within the tolerance. Divide participants across splits before tuning. Keep participant recordings and identifying information outside Git.
+
+Run python -m posefit.evaluation sessions.json --tolerance-ms 300 to report test-session count MAE and repetition event precision and recall. The evaluation command consumes event exports. Replay automation, trainer-reviewed form labels, form metrics and device measurements remain research work.

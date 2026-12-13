@@ -14,6 +14,8 @@ from .webcam import run_camera
 CUES = {
     "insufficient_depth": "Aim for a deeper squat within your range.",
     "torso_lean": "Try keeping your torso more upright.",
+    "knees_inward": "Try keeping your knees aligned over your feet.",
+    "uneven_pushup": "Try lowering and rising evenly on both arms.",
     "heel_lift": "Try keeping your heels down.",
     "hip_sag": "Raise your hips to align shoulders and ankles.",
     "hip_pike": "Lower your hips to align shoulders and ankles.",
@@ -28,11 +30,25 @@ def main(argv=None):
     parser.add_argument("--model", required=True, help="Local Pose Landmarker .task file")
     parser.add_argument("--camera", type=int, default=0)
     parser.add_argument("--side", choices=("left", "right"), default="left")
+    parser.add_argument("--view", choices=("side", "front"),
+                        help="Camera view. Squats and push-ups default to side, pull-ups to front.")
     options = parser.parse_args(argv)
 
     pullup = options.exercise == "pullup"
     factory = {"squat": Squat, "pushup": Pushup}.get(options.exercise)
-    session = Session(None if pullup else factory(options.side))
+    view = options.view or ("front" if pullup else "side")
+    if pullup and view != "front":
+        parser.error("pull-ups require a front camera view")
+    session = Session(None if pullup else factory(options.side, view=view))
+    joints = {
+        "squat": ("hip", "knee", "ankle"),
+        "pushup": ("shoulder", "elbow", "wrist"),
+        "pullup": ("shoulder", "elbow", "wrist"),
+    }[options.exercise]
+    sides = ("left", "right") if view == "front" and not pullup else (options.side,)
+    landmarks = [f"{side}_{joint}" for side in sides for joint in joints]
+    if pullup:
+        landmarks.extend(("left_mouth", "right_mouth"))
 
     def calibrate(_x, y):
         if pullup:
@@ -53,17 +69,17 @@ def main(argv=None):
         elif pullup:
             y = round(session.analyzer.bar_y)
             cv2.line(frame, (0, y), (frame.shape[1] - 1, y), (0, 220, 255), 2)
+        elif view == "front":
+            if options.exercise == "squat":
+                lines.append("Face the camera squarely. Stand upright with both feet visible.")
+            else:
+                lines.append("Place the camera in front of your head. Start with both arms straight.")
         else:
             lines.append(f"Use a side view with your {options.side} side facing the camera.")
-        required = {
-            "squat": ("shoulder", "hip", "knee", "ankle"),
-            "pushup": ("shoulder", "elbow", "wrist", "hip", "ankle"),
-            "pullup": ("shoulder", "elbow", "wrist"),
-        }[options.exercise]
-        points = pose.points(*(f"{options.side}_{joint}" for joint in required))
+        points = pose.points(*landmarks)
         if session.started is None:
             lines.append("Paused")
-        elif points is None or (pullup and pose.points("left_mouth", "right_mouth") is None):
+        elif points is None:
             lines.append("Move into view so the required landmarks are visible.")
         elif session.latest:
             lines.extend(CUES[error] for error in sorted(session.latest.errors))

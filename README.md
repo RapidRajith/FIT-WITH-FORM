@@ -1,0 +1,146 @@
+# KineFit
+
+**AI-powered exercise form analysis and repetition counting using computer vision.**
+
+![Python](https://img.shields.io/badge/Python-3.11-blue)
+![MediaPipe](https://img.shields.io/badge/MediaPipe-Pose_Landmarker-orange)
+![OpenCV](https://img.shields.io/badge/OpenCV-Computer_Vision-green)
+![Status](https://img.shields.io/badge/Status-In_Development-yellow)
+
+## Overview
+
+KineFit is a computer vision and AI research project designed to analyze exercise form, count repetitions, and provide real-time corrective feedback using a camera.
+
+The project uses Google's pretrained MediaPipe Pose Landmarker to extract 33 body landmarks and combines biomechanical analysis, joint angle calculations, and finite state machines to evaluate exercise movements.
+
+The initial implementation targets a Python-based webcam prototype, followed by Android deployment.
+
+## Core Features
+
+- Real-time human pose estimation and skeletal landmark visualization.
+- Automatic repetition counting using movement state machines.
+- Exercise-specific form assessment and corrective feedback.
+- Detection of incomplete repetitions and observable form errors.
+- Landmark confidence filtering and temporal smoothing.
+- Manual exercise selection.
+- Modular architecture for adding new exercises.
+
+## Supported Exercises (Planned)
+
+| Exercise | Repetition tracking | Form assessment |
+| --- | --- | --- |
+| Squats | Standing and bottom positions | Depth, torso inclination, heel lift and knee alignment |
+| Push-ups | Elbow flexion and extension | Range of motion, hip sagging and body alignment |
+| Pull-ups | Hanging and elevated positions | Range of motion, swinging and movement symmetry |
+
+Form checks depend on camera positioning and landmark visibility. Pull-up height assessment may require manual bar calibration.
+
+## Technology Stack
+
+| Technology | Purpose |
+| --- | --- |
+| Python 3.11 | Prototype development |
+| MediaPipe Pose Landmarker | Human pose estimation |
+| OpenCV | Camera input and visualization |
+| NumPy | Joint angles and geometric calculations |
+| SciPy | Signal processing and smoothing |
+| Pytest | Unit and integration testing |
+| Scikit-learn / PyTorch | Future custom ML models |
+| Kotlin / CameraX | Future Android deployment |
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    A[Camera Input] --> B[MediaPipe Pose Landmarker]
+    B --> C[Landmark Preprocessing]
+    C --> D[Feature Extraction]
+    D --> E[Exercise Analyzer]
+    E --> F[Repetition Counter]
+    E --> G[Form Evaluator]
+    F --> H[Real-time Feedback]
+    G --> H
+    H --> I[Workout Summary]
+```
+
+## Proposed Project Structure
+
+```text
+KineFit/
+├── models/                     # Pretrained pose models
+├── src/
+│   ├── __init__.py
+│   ├── main.py                 # Application entry point
+│   ├── pose/
+│   │   ├── __init__.py
+│   │   ├── detector.py          # MediaPipe integration
+│   │   ├── landmarks.py         # Landmark definitions
+│   │   └── preprocessing.py     # Filtering and smoothing
+│   ├── features/
+│   │   ├── __init__.py
+│   │   ├── angles.py            # Joint angle calculations
+│   │   ├── distances.py         # Body alignment measurements
+│   │   └── motion.py            # Temporal movement features
+│   ├── exercises/
+│   │   ├── __init__.py
+│   │   ├── base_analyzer.py     # Common exercise interface
+│   │   ├── squat.py             # Squat analysis
+│   │   ├── pushup.py            # Push-up analysis
+│   │   └── pullup.py            # Pull-up analysis
+│   ├── engine/
+│   │   ├── __init__.py
+│   │   ├── state_machine.py     # Movement phase tracking
+│   │   ├── rep_counter.py       # Repetition counting
+│   │   └── form_evaluator.py    # Form assessment
+│   └── feedback/
+│       ├── __init__.py
+│       └── visual.py           # Real-time feedback
+├── configs/
+│   ├── squat.yaml
+│   ├── pushup.yaml
+│   └── pullup.yaml
+├── datasets/                   # Consented research data
+├── notebooks/                  # Research experiments
+├── training/                   # Future ML training scripts
+├── tests/                      # Automated tests
+├── android/                    # Future Android application
+├── docs/
+│   ├── PRD.md
+│   └── ARCHITECTURE.md
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
+
+## Development Roadmap
+
+- [ ] Set up MediaPipe and live webcam pose detection.
+- [ ] Implement joint angle calculation and landmark preprocessing.
+- [ ] Implement squat repetition counting and form assessment.
+- [ ] Implement push-up analysis.
+- [ ] Implement pull-up analysis.
+- [ ] Add real-time feedback and workout summaries.
+- [ ] Collect and evaluate labelled exercise data.
+- [ ] Train and benchmark custom form classification models.
+- [ ] Deploy the core engine on Android.
+- [ ] Add additional exercises.
+- [ ] Implement optional automatic exercise recognition.
+
+## Research Objectives
+
+- Compare rule-based and machine learning-based form assessment.
+- Evaluate repetition counting accuracy and form classification performance.
+- Analyze the impact of landmark smoothing and personalized thresholds.
+- Benchmark real-time performance on mobile devices.
+
+## Project Status
+
+Early-stage development. The features and directory structure above describe the intended implementation, not completed functionality. Exercise thresholds and model performance will require experimental validation.
+
+KineFit is an exercise assistance tool, not a medical assessment or injury prevention system.
+
+## References
+
+- [Google MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker)
+- [BlazePose Research Paper](https://arxiv.org/abs/2006.10204)
+- [OpenCV Documentation](https://docs.opencv.org/)

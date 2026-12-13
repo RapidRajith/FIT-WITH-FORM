@@ -144,3 +144,16 @@ KineFit is an exercise assistance tool, not a medical assessment or injury preve
 - [Google MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker)
 - [BlazePose Research Paper](https://arxiv.org/abs/2006.10204)
 - [OpenCV Documentation](https://docs.opencv.org/)
+
+## Run the webcam prototype
+
+Use Python 3.11 and install the dependencies with `python -m pip install -r requirements.txt`. Download the Lite .task model from the [MediaPipe Pose Landmarker guide](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker) and pass its local path.
+
+```powershell
+python -m posefit squat --model models/pose_landmarker_lite.task
+python -m posefit pushup --model models/pose_landmarker_lite.task
+python -m posefit pullup --model models/pose_landmarker_lite.task
+python -m unittest discover -s tests -v
+```
+
+Use --side right when the right side faces the camera. For pull-ups, face the camera and click the bar in the preview to calibrate. Recalibrate after moving the camera. Space pauses and resumes, R resets, and Q ends the workout and prints the summary. Exercise thresholds are provisional. The prototype currently assesses side-view squat and push-up checks and frontal pull-up checks.

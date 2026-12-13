@@ -144,3 +144,23 @@ KineFit is an exercise assistance tool, not a medical assessment or injury preve
 - [Google MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker)
 - [BlazePose Research Paper](https://arxiv.org/abs/2006.10204)
 - [OpenCV Documentation](https://docs.opencv.org/)
+
+## Run the webcam prototype
+
+Use Python 3.11 and install the dependencies with `python -m pip install -r requirements.txt`. Download the Lite .task model from the [MediaPipe Pose Landmarker guide](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker) and pass its local path.
+
+```powershell
+python -m posefit squat --model models/pose_landmarker_lite.task
+python -m posefit pushup --model models/pose_landmarker_lite.task
+python -m posefit pullup --model models/pose_landmarker_lite.task
+python -m unittest discover -s tests -v
+```
+
+Use --side right when the right side faces the camera. For pull-ups, face the camera and click the bar in the preview to calibrate. Recalibrate after moving the camera. Space pauses and resumes, R resets, and Q ends the workout and prints the summary. Exercise thresholds are provisional. Side view is the default for squats and push-ups. Add --view front to enable the calibrated knee or push-up symmetry check; the checks that need a side view are unavailable in that mode.
+
+### Live webcam validation before merging
+
+1. Run a side-view squat, then run with --view front. Stand upright first to calibrate. Confirm a neutral rep counts, an observable inward knee movement gets the front-view cue, and covering a knee makes the active rep unassessable.
+2. Run a side-view push-up, then run with --view front. Put the camera in front of your head with both arms visible and start at full extension. Confirm an even rep counts, uneven lowering gets a cue, and hiding an arm makes the active rep unassessable.
+3. Run a front-view pull-up. Click the bar, start at a hang, and confirm a full cycle counts, a partial cycle is incomplete, and losing required landmarks suspends the active rep.
+4. Confirm the overlay and workout summary match observations and pause, resume, reset, and quit work. Run each check in good lighting with a fixed camera. Use R to recalibrate after moving the camera.

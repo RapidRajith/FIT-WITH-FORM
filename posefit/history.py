@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 import sqlite3
 
+from .analytics import summarize
+
 
 def connect(path):
     db = sqlite3.connect(path)
@@ -53,11 +55,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("database", type=Path)
     parser.add_argument("--limit", type=int, default=20)
+    parser.add_argument("--stats", action="store_true", help="Aggregate all stored workouts by exercise and view")
     args = parser.parse_args()
     if args.limit < 1:
         parser.error("--limit must be positive")
     try:
-        print(json.dumps(read(args.database, args.limit), indent=2))
+        rows = read(args.database, None if args.stats else args.limit)
+        print(json.dumps(summarize(rows) if args.stats else rows, indent=2))
     except (OSError, sqlite3.Error, ValueError) as error:
         parser.error(str(error))
 

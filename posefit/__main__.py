@@ -39,6 +39,10 @@ def main(argv=None):
                         help="Camera view. Squats and push-ups default to side, pull-ups to front.")
     parser.add_argument("--history", type=Path, help="Save the workout summary to this local SQLite file")
     parser.add_argument("--voice", action="store_true", help="Speak corrective cues offline on Windows")
+    targets = parser.add_mutually_exclusive_group()
+    targets.add_argument("--target-angle", type=float, help="Custom side-view joint angle or pull-up elbow angle")
+    targets.add_argument("--target-drop", type=float, help="Custom front-view descent as a fraction of starting height")
+    parser.add_argument("--score", action="store_true", help="Show an experimental score for observed form checks")
     options = parser.parse_args(argv)
     if options.voice and sys.platform != "win32":
         parser.error("--voice is available on Windows")
@@ -49,7 +53,15 @@ def main(argv=None):
     view = options.view or ("front" if pullup else "side")
     if pullup and view != "front":
         parser.error("pull-ups require a front camera view")
-    session = Session(None if pullup else factory(options.side, view=view))
+    target = options.target_angle
+    if target is not None and (not 45 <= target <= 140 or (view == "front" and not pullup)):
+        parser.error("--target-angle needs a side-view exercise or pull-up and an angle from 45 to 140")
+    if options.target_drop is not None:
+        if view != "front" or pullup or not 0.20 <= options.target_drop <= 0.70:
+            parser.error("--target-drop needs a front-view squat or push-up and a fraction from 0.20 to 0.70")
+        target = options.target_drop
+    analyzer = None if pullup else factory(options.side, view=view, target=target)
+    session = Session(analyzer, scoring=options.score)
     joints = {
         "squat": ("hip", "knee", "ankle"),
         "pushup": ("shoulder", "elbow", "wrist"),
@@ -62,7 +74,7 @@ def main(argv=None):
 
     def calibrate(_x, y):
         if pullup:
-            session.analyzer = Pullup(y, options.side)
+            session.analyzer = Pullup(y, options.side, target=target if target is not None else 105)
             session.reset()
 
     def render(cv2, frame, pose):
@@ -91,6 +103,10 @@ def main(argv=None):
                 lines.append("Place the camera in front of your head. Start with both arms straight.")
         else:
             lines.append(f"Use a side view with your {options.side} side facing the camera.")
+        if options.score:
+            score = summary["observed_form_score"]
+            if score is not None:
+                lines.append(f"Observed form score {score:.1f}/100 ({summary['scored_reps']} reps)")
         points = pose.points(*landmarks)
         if session.started is None:
             lines.append("Paused")

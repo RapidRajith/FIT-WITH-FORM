@@ -6,9 +6,10 @@ from .core import Cycle, Position, angle, track_angle
 
 
 class Squat:
-    def __init__(self, side="left", *, view="side"):
+    def __init__(self, side="left", *, view="side", target=None):
         self.side = side
         self.view = view
+        self.target = target if target is not None else (105 if view == 'side' else 0.30)
         self.cycle = Cycle()
         self.stance = None
 
@@ -24,7 +25,7 @@ class Squat:
         checks = {}
         if points:
             hip, knee, ankle = points
-            if knee_angle is not None and knee_angle <= 105:
+            if knee_angle is not None and knee_angle <= self.target:
                 checks["insufficient_depth"] = hip.y < knee.y
             shoulder = pose.points(f"{self.side}_shoulder")
             if shoulder and shoulder[0] != hip:
@@ -37,7 +38,7 @@ class Squat:
                 if shin:
                     checks["heel_lift"] = toe.y - heel.y > 0.2 * shin
         return track_angle(self.cycle, pose.timestamp_ms, knee_angle,
-                           start=160, departure=145, target=105, checks=checks)
+                           start=160, departure=145, target=self.target, checks=checks)
 
     def update_front(self, pose):
         legs = [
@@ -72,7 +73,9 @@ class Squat:
         departure = 0.10 if self.cycle.departed_ms is not None else 0.16
         if drop < departure:
             position = Position.START
-        elif hip_above_knee <= 0.08 * standing_height and drop >= 0.30:
+        elif drop >= self.target and hip_above_knee <= (
+            0.08 + max(0, 0.30 - self.target)
+        ) * standing_height:
             position = Position.TARGET
         else:
             position = Position.BETWEEN

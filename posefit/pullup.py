@@ -6,8 +6,9 @@ from .core import Cycle, Position, angle
 
 
 class Pullup:
-    def __init__(self, bar_y, side="left"):
+    def __init__(self, bar_y, side="left", *, target=105):
         self.bar_y = bar_y
+        self.target = target
         self.side = side
         self.cycle = Cycle()
         self.hang_offset = None
@@ -32,7 +33,7 @@ class Pullup:
         if bend >= 160:
             position = Position.START
             self.hang_offset = offset
-        elif bend <= 105 and chin_proxy <= self.bar_y:
+        elif bend <= self.target and chin_proxy <= self.bar_y:
             position = Position.TARGET
         elif bend <= 145 or self.cycle.departed_ms is not None:
             position = Position.BETWEEN

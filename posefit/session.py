@@ -7,14 +7,17 @@ from .core import Outcome
 
 
 class Session:
-    def __init__(self, analyzer=None, clock=monotonic):
+    def __init__(self, analyzer=None, clock=monotonic, *, scoring=False):
         self.analyzer = analyzer
         self.clock = clock
+        self.scoring = scoring
         self.reset()
 
     def reset(self):
         self.counts = Counter()
         self.errors = Counter()
+        self.scored_reps = 0
+        self.score_sum = 0.0
         self.latest = None
         self.elapsed = 0.0
         self.started = self.clock()
@@ -43,13 +46,16 @@ class Session:
             label = "flagged"
         self.counts[label] += 1
         self.errors.update(result.errors)
+        if self.scoring and result.outcome is Outcome.COMPLETED and result.assessed:
+            self.scored_reps += 1
+            self.score_sum += 100 * (1 - len(result.errors & result.assessed) / len(result.assessed))
         return result
 
     def summary(self):
         duration = self.elapsed
         if self.started is not None:
             duration += self.clock() - self.started
-        return {
+        summary = {
             "active_seconds": round(duration, 1),
             "completed_without_detected_errors": self.counts["completed"],
             "completed_with_detected_errors": self.counts["flagged"],
@@ -57,3 +63,10 @@ class Session:
             "unassessable": self.counts["unassessable"],
             "detected_errors": dict(self.errors),
         }
+
+        if self.scoring:
+            summary["scored_reps"] = self.scored_reps
+            summary["observed_form_score"] = (
+                round(self.score_sum / self.scored_reps, 1) if self.scored_reps else None
+            )
+        return summary

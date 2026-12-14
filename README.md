@@ -177,3 +177,9 @@ Use --history workouts.sqlite to store a finished workout with recorded attempts
 Run python -m posefit.history workouts.sqlite to view recent summaries.
 History stores summary data locally. Camera frames are never written to the history file.
 On Windows, add --voice to hear corrective cues after reps through installed system voices.
+
+## Personal targets and observed form score
+
+Use --target-angle DEGREES to set a personal side-view squat or push-up target, or a pull-up elbow-angle target. Pull-ups still require bar clearance. Use --target-drop FRACTION for a front-view squat or push-up. The default targets apply when these flags are omitted.
+
+Use --score to show an experimental 0-100 score for observed form checks on completed reps. Each evaluated check contributes equally within a rep, and each scored rep contributes equally to the session. Unavailable checks and unassessable reps are excluded. Scores depend on the exercise and view, and the weights still require labelled-data validation.

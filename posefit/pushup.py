@@ -6,9 +6,10 @@ from .core import Cycle, Position, angle, track_angle
 
 
 class Pushup:
-    def __init__(self, side="left", *, view="side"):
+    def __init__(self, side="left", *, view="side", target=None):
         self.side = side
         self.view = view
+        self.target = target if target is not None else (100 if view == 'side' else 0.45)
         self.cycle = Cycle()
         self.top = None
 
@@ -32,7 +33,7 @@ class Pushup:
                                 - dy * (hip.x - shoulder.x) * (1 if dx > 0 else -1)) / length**2
                 checks = {"hip_sag": displacement > 0.08, "hip_pike": displacement < -0.08}
         return track_angle(self.cycle, pose.timestamp_ms, elbow_angle,
-                           start=160, departure=145, target=100, checks=checks)
+                           start=160, departure=145, target=self.target, checks=checks)
 
     def update_front(self, pose):
         arms = [
@@ -63,7 +64,7 @@ class Pushup:
         departure = 0.08 if self.cycle.departed_ms is not None else 0.16
         if max(left_drop, right_drop) < departure:
             position = Position.START
-        elif average_drop >= 0.45:
+        elif average_drop >= self.target:
             position = Position.TARGET
         else:
             position = Position.BETWEEN

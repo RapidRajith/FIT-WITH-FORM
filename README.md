@@ -187,3 +187,9 @@ Use --score to show an experimental 0-100 score for observed form checks on comp
 ## Workout analytics
 
 Run python -m posefit.history workouts.sqlite --stats to see session counts, active time, repetition outcomes, common form flags, and average observed scores by exercise and camera view. Score averages are weighted by the number of scored reps.
+
+## Reverse lunge
+
+Run python -m posefit lunge --side left --model models/pose_landmarker_lite.task and position the camera at your side with both feet in frame. Begin standing, keep the selected lead foot forward, step back with the other foot, then return to standing. Run a separate set with --side right for the opposite lead leg.
+
+The prototype counts full and partial cycles, suspends evaluation when required landmarks are obscured, and flags visible forward torso lean at the bottom. The default lead knee target is 110 degrees. Override it with --target-angle. Lunge thresholds have been tested with synthetic landmarks and still need live validation.

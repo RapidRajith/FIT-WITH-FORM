@@ -8,6 +8,7 @@ from sqlite3 import Error as DatabaseError
 
 from . import history
 
+from .lunge import Lunge
 from .pullup import Pullup
 from .pushup import Pushup
 from .session import Session
@@ -24,6 +25,7 @@ CUES = {
     "heel_lift": "Try keeping your heels down.",
     "hip_sag": "Raise your hips to align shoulders and ankles.",
     "hip_pike": "Lower your hips to align shoulders and ankles.",
+    "lunge_forward_lean": "Try keeping your torso more upright as you lower.",
     "lateral_swing": "Reduce side-to-side motion.",
     "uneven_pull": "Try pulling evenly with both arms.",
 }
@@ -31,12 +33,12 @@ CUES = {
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("exercise", choices=("squat", "pushup", "pullup"))
+    parser.add_argument("exercise", choices=("squat", "pushup", "pullup", "lunge"))
     parser.add_argument("--model", required=True, help="Local Pose Landmarker .task file")
     parser.add_argument("--camera", type=int, default=0)
     parser.add_argument("--side", choices=("left", "right"), default="left")
     parser.add_argument("--view", choices=("side", "front"),
-                        help="Camera view. Squats and push-ups default to side, pull-ups to front.")
+                        help="Camera view. Pull-ups default to front, all other exercises default to side.")
     parser.add_argument("--history", type=Path, help="Save the workout summary to this local SQLite file")
     parser.add_argument("--voice", action="store_true", help="Speak corrective cues offline on Windows")
     targets = parser.add_mutually_exclusive_group()
@@ -49,10 +51,13 @@ def main(argv=None):
     voice = Voice() if options.voice else None
 
     pullup = options.exercise == "pullup"
-    factory = {"squat": Squat, "pushup": Pushup}.get(options.exercise)
+    lunge = options.exercise == "lunge"
+    factory = {"squat": Squat, "pushup": Pushup, "lunge": Lunge}.get(options.exercise)
     view = options.view or ("front" if pullup else "side")
     if pullup and view != "front":
         parser.error("pull-ups require a front camera view")
+    if lunge and view != "side":
+        parser.error("lunges require a side camera view")
     target = options.target_angle
     if target is not None and (not 45 <= target <= 140 or (view == "front" and not pullup)):
         parser.error("--target-angle needs a side-view exercise or pull-up and an angle from 45 to 140")
@@ -66,11 +71,15 @@ def main(argv=None):
         "squat": ("hip", "knee", "ankle"),
         "pushup": ("shoulder", "elbow", "wrist"),
         "pullup": ("shoulder", "elbow", "wrist"),
+        "lunge": (),
     }[options.exercise]
     sides = ("left", "right") if view == "front" and not pullup else (options.side,)
-    landmarks = [f"{side}_{joint}" for side in sides for joint in joints]
+    landmarks = (
+        analyzer.required_landmarks if lunge
+        else tuple(f"{side}_{joint}" for side in sides for joint in joints)
+    )
     if pullup:
-        landmarks.extend(("left_mouth", "right_mouth"))
+        landmarks += ("left_mouth", "right_mouth")
 
     def calibrate(_x, y):
         if pullup:
@@ -96,6 +105,8 @@ def main(argv=None):
         elif pullup:
             y = round(session.analyzer.bar_y)
             cv2.line(frame, (0, y), (frame.shape[1] - 1, y), (0, 220, 255), 2)
+        elif lunge:
+            lines.append(f"Side view. Keep your {options.side} foot forward and step back with the other foot.")
         elif view == "front":
             if options.exercise == "squat":
                 lines.append("Face the camera squarely. Stand upright with both feet visible.")

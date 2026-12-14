@@ -170,3 +170,10 @@ Use --side right when the right side faces the camera. For pull-ups, face the ca
 Export a JSON array with one object per session. Each object has participant_id, split (train, validation or test), expected_completed_ms and detected_completed_ms. The last two fields contain completed repetition end timestamps in milliseconds relative to the same recording start. Labelled and detected events are paired one to one within the tolerance. Divide participants across splits before tuning. Keep participant recordings and identifying information outside Git.
 
 Run python -m posefit.evaluation sessions.json --tolerance-ms 300 to report test-session count MAE and repetition event precision and recall. The evaluation command consumes event exports. Replay automation, trainer-reviewed form labels, form metrics and device measurements remain research work.
+
+## Optional workout history and voice
+
+Use --history workouts.sqlite to store a finished workout with recorded attempts.
+Run python -m posefit.history workouts.sqlite to view recent summaries.
+History stores summary data locally. Camera frames are never written to the history file.
+On Windows, add --voice to hear corrective cues after reps through installed system voices.

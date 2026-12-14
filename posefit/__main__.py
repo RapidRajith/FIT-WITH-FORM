@@ -3,11 +3,16 @@
 import argparse
 import json
 import sys
+from pathlib import Path
+from sqlite3 import Error as DatabaseError
+
+from . import history
 
 from .pullup import Pullup
 from .pushup import Pushup
 from .session import Session
 from .squat import Squat
+from .voice import Voice
 from .webcam import run_camera
 
 
@@ -32,7 +37,12 @@ def main(argv=None):
     parser.add_argument("--side", choices=("left", "right"), default="left")
     parser.add_argument("--view", choices=("side", "front"),
                         help="Camera view. Squats and push-ups default to side, pull-ups to front.")
+    parser.add_argument("--history", type=Path, help="Save the workout summary to this local SQLite file")
+    parser.add_argument("--voice", action="store_true", help="Speak corrective cues offline on Windows")
     options = parser.parse_args(argv)
+    if options.voice and sys.platform != "win32":
+        parser.error("--voice is available on Windows")
+    voice = Voice() if options.voice else None
 
     pullup = options.exercise == "pullup"
     factory = {"squat": Squat, "pushup": Pushup}.get(options.exercise)
@@ -56,7 +66,12 @@ def main(argv=None):
             session.reset()
 
     def render(cv2, frame, pose):
-        session.update(pose)
+        result = session.update(pose)
+        if voice and result and result.errors:
+            try:
+                voice.speak(CUES[min(result.errors)])
+            except OSError as error:
+                print(f"PoseFit voice: {error}", file=sys.stderr)
         summary = session.summary()
         lines = [
             f"{options.exercise}  |  Space pause/resume  R reset  Q finish",
@@ -99,7 +114,17 @@ def main(argv=None):
     except (ImportError, ValueError, RuntimeError) as error:
         print(f"PoseFit: {error}", file=sys.stderr)
         return 1
-    print(json.dumps(session.summary(), indent=2))
+    finally:
+        if voice:
+            voice.close()
+    summary = session.summary()
+    print(json.dumps(summary, indent=2))
+    if options.history and session.counts:
+        try:
+            history.save(options.history, options.exercise, view, summary)
+        except (OSError, DatabaseError) as error:
+            print(f"PoseFit history: {error}", file=sys.stderr)
+            return 1
     return 0
 
 

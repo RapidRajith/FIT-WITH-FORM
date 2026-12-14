@@ -43,6 +43,7 @@ class Session:
             label = "flagged"
         self.counts[label] += 1
         self.errors.update(result.errors)
+        return result
 
     def summary(self):
         duration = self.elapsed

@@ -12,14 +12,12 @@ class Lunge:
         self.side = side
         self.target = 110 if target is None else target
         self.cycle = Cycle()
-
-    @property
-    def required_landmarks(self):
-        rear = "right" if self.side == "left" else "left"
-        return (
-            f"{self.side}_hip", f"{self.side}_knee", f"{self.side}_ankle",
-            f"{self.side}_heel", f"{self.side}_foot_index", f"{rear}_ankle",
+        rear = "right" if side == "left" else "left"
+        self.required_landmarks = (
+            f"{side}_hip", f"{side}_knee", f"{side}_ankle",
+            f"{side}_heel", f"{side}_foot_index", f"{rear}_ankle",
         )
+        self.shoulder = f"{side}_shoulder"
 
     def reset(self):
         self.cycle.reset()
@@ -48,10 +46,9 @@ class Lunge:
             return self.cycle.update(pose.timestamp_ms, None)
 
         checks = {}
-        shoulder = pose.points(f"{self.side}_shoulder")
-        if position is Position.TARGET and shoulder:
-            dx = shoulder[0].x - hip.x
-            dy = hip.y - shoulder[0].y
-            if hypot(dx, dy) > 0:
-                checks["lunge_forward_lean"] = degrees(atan2(facing * dx, dy)) > 40
+        if position is Position.TARGET:
+            shoulder = pose.point(self.shoulder)
+            if shoulder and (shoulder.x, shoulder.y) != (hip.x, hip.y):
+                lean = degrees(atan2(facing * (shoulder.x - hip.x), hip.y - shoulder.y))
+                checks["lunge_forward_lean"] = lean > 40
         return self.cycle.update(pose.timestamp_ms, position, checks)

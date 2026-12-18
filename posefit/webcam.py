@@ -20,16 +20,31 @@ CONNECTIONS = (
     (23, 24), (23, 25), (25, 27), (27, 29), (29, 31),
     (24, 26), (26, 28), (28, 30), (30, 32),
 )
+SKELETON_JOINTS = tuple(sorted({index for edge in CONNECTIONS for index in edge}))
 
 
 def convert_pose(result, width, height, timestamp_ms):
     landmarks = {}
-    if result.pose_landmarks:
-        for name, landmark in zip(LANDMARKS, result.pose_landmarks[0]):
-            if 0 <= landmark.x <= 1 and 0 <= landmark.y <= 1:
+    poses = result.pose_landmarks
+    if poses:
+        x_scale, y_scale = width - 1, height - 1
+        for name, landmark in zip(LANDMARKS, poses[0]):
+            x, y = landmark.x, landmark.y
+            if 0 <= x <= 1 and 0 <= y <= 1:
                 confidence = min(landmark.visibility or 0, landmark.presence or 0)
-                landmarks[name] = Point(landmark.x * (width - 1), landmark.y * (height - 1), confidence)
+                landmarks[name] = Point(x * x_scale, y * y_scale, confidence)
     return Pose(timestamp_ms, landmarks)
+
+
+def draw_skeleton(cv2, frame, pose):
+    pixels = {}
+    for index in SKELETON_JOINTS:
+        point = pose.point(LANDMARKS[index])
+        if point is not None:
+            pixels[index] = (round(point.x), round(point.y))
+    for start, end in CONNECTIONS:
+        if start in pixels and end in pixels:
+            cv2.line(frame, pixels[start], pixels[end], (60, 230, 120), 2)
 
 
 def run_camera(model_path, camera_index, render, key_pressed, mouse_clicked=None):
@@ -68,11 +83,7 @@ def run_camera(model_path, camera_index, render, key_pressed, mouse_clicked=None
                 result = detector.detect_for_video(image, last_ms)
                 height, width = frame.shape[:2]
                 pose = convert_pose(result, width, height, last_ms)
-                for start, end in CONNECTIONS:
-                    points = pose.points(LANDMARKS[start], LANDMARKS[end])
-                    if points:
-                        a, b = ((round(point.x), round(point.y)) for point in points)
-                        cv2.line(frame, a, b, (60, 230, 120), 2)
+                draw_skeleton(cv2, frame, pose)
                 render(cv2, frame, pose)
                 cv2.imshow(window, frame)
                 if key_pressed(cv2.waitKey(1) & 0xFF) or cv2.getWindowProperty(window, cv2.WND_PROP_VISIBLE) < 1:

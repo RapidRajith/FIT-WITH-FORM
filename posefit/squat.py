@@ -6,11 +6,18 @@ from .core import Cycle, Position, angle, track_angle
 
 
 class Squat:
-    def __init__(self, side="left", *, view="side", target=None):
+    def __init__(self, side="left", *, view="side", target=None, variant="standard"):
         self.side = side
         self.view = view
+        self.leg = (f"{side}_hip", f"{side}_knee", f"{side}_ankle")
+        self.shoulder = f"{side}_shoulder"
+        self.foot = (f"{side}_heel", f"{side}_foot_index")
+        self.front_legs = (
+            ("left_hip", "left_knee", "left_ankle"),
+            ("right_hip", "right_knee", "right_ankle"),
+        )
         self.target = target if target is not None else (105 if view == 'side' else 0.30)
-        self.cycle = Cycle()
+        self.cycle = Cycle(min_target_hold_ms=1000 if variant == "pause" else 0)
         self.stance = None
 
     def reset(self):
@@ -20,31 +27,31 @@ class Squat:
     def update(self, pose):
         if self.view == 'front':
             return self.update_front(pose)
-        points = pose.points(*(f"{self.side}_{joint}" for joint in ("hip", "knee", "ankle")))
+        points = pose.points(*self.leg)
         knee_angle = angle(*points) if points else None
+        if knee_angle is None:
+            return self.cycle.update(pose.timestamp_ms, None)
+        if knee_angle >= 160:
+            return self.cycle.update(pose.timestamp_ms, Position.START)
+
+        hip, knee, ankle = points
         checks = {}
-        if points:
-            hip, knee, ankle = points
-            if knee_angle is not None and knee_angle <= self.target:
-                checks["insufficient_depth"] = hip.y < knee.y
-            shoulder = pose.points(f"{self.side}_shoulder")
-            if shoulder and shoulder[0] != hip:
-                lean = degrees(atan2(abs(shoulder[0].x - hip.x), hip.y - shoulder[0].y))
-                checks["torso_lean"] = lean > 50
-            foot = pose.points(f"{self.side}_heel", f"{self.side}_foot_index")
-            if foot:
-                heel, toe = foot
-                shin = hypot(knee.x - ankle.x, knee.y - ankle.y)
-                if shin:
-                    checks["heel_lift"] = toe.y - heel.y > 0.2 * shin
+        if knee_angle <= self.target:
+            checks["insufficient_depth"] = hip.y < knee.y
+        shoulder = pose.point(self.shoulder)
+        if shoulder and (shoulder.x, shoulder.y) != (hip.x, hip.y):
+            lean = degrees(atan2(abs(shoulder.x - hip.x), hip.y - shoulder.y))
+            checks["torso_lean"] = lean > 50
+        foot = pose.points(*self.foot)
+        if foot:
+            heel, toe = foot
+            shin = hypot(knee.x - ankle.x, knee.y - ankle.y)
+            checks["heel_lift"] = toe.y - heel.y > 0.2 * shin
         return track_angle(self.cycle, pose.timestamp_ms, knee_angle,
                            start=160, departure=145, target=self.target, checks=checks)
 
     def update_front(self, pose):
-        legs = [
-            pose.points(*(f"{side}_{joint}" for joint in ("hip", "knee", "ankle")))
-            for side in ("left", "right")
-        ]
+        legs = [pose.points(*leg) for leg in self.front_legs]
         if any(leg is None for leg in legs):
             return self.cycle.update(pose.timestamp_ms, None)
 

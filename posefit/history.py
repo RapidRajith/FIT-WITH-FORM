@@ -55,7 +55,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("database", type=Path)
     parser.add_argument("--limit", type=int, default=20)
-    parser.add_argument("--stats", action="store_true", help="Aggregate all stored workouts by exercise and view")
+    parser.add_argument("--stats", action="store_true", help="Aggregate workouts by exercise, view and variation")
     args = parser.parse_args()
     if args.limit < 1:
         parser.error("--limit must be positive")

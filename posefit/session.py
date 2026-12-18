@@ -66,7 +66,9 @@ class Session:
 
         if self.scoring:
             summary["scored_reps"] = self.scored_reps
-            summary["observed_form_score"] = (
-                round(self.score_sum / self.scored_reps, 1) if self.scored_reps else None
-            )
+            summary["observed_form_score"] = self.observed_form_score
         return summary
+
+    @property
+    def observed_form_score(self):
+        return round(self.score_sum / self.scored_reps, 1) if self.scored_reps else None

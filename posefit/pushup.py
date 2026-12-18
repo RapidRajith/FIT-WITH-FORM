@@ -6,9 +6,18 @@ from .core import Cycle, Position, angle, track_angle
 
 
 class Pushup:
-    def __init__(self, side="left", *, view="side", target=None):
+    def __init__(self, side="left", *, view="side", target=None, variant="standard"):
+        if variant == "knee" and view != "side":
+            raise ValueError("Knee push-ups require a side camera view")
         self.side = side
         self.view = view
+        support_joint = "knee" if variant == "knee" else "ankle"
+        self.arm = (f"{side}_shoulder", f"{side}_elbow", f"{side}_wrist")
+        self.body = (f"{side}_shoulder", f"{side}_hip", f"{side}_{support_joint}")
+        self.front_arms = (
+            ("left_shoulder", "left_elbow", "left_wrist"),
+            ("right_shoulder", "right_elbow", "right_wrist"),
+        )
         self.target = target if target is not None else (100 if view == 'side' else 0.45)
         self.cycle = Cycle()
         self.top = None
@@ -20,13 +29,17 @@ class Pushup:
     def update(self, pose):
         if self.view == 'front':
             return self.update_front(pose)
-        arm = pose.points(*(f"{self.side}_{joint}" for joint in ("shoulder", "elbow", "wrist")))
+        arm = pose.points(*self.arm)
         elbow_angle = angle(*arm) if arm else None
-        body = pose.points(*(f"{self.side}_{joint}" for joint in ("shoulder", "hip", "ankle")))
+        if elbow_angle is None:
+            return self.cycle.update(pose.timestamp_ms, None)
+        if elbow_angle >= 160:
+            return self.cycle.update(pose.timestamp_ms, Position.START)
+        body = pose.points(*self.body)
         checks = {}
         if body:
-            shoulder, hip, ankle = body
-            dx, dy = ankle.x - shoulder.x, ankle.y - shoulder.y
+            shoulder, hip, support = body
+            dx, dy = support.x - shoulder.x, support.y - shoulder.y
             length = hypot(dx, dy)
             if length and abs(dx) >= 0.6 * length:
                 displacement = (abs(dx) * (hip.y - shoulder.y)
@@ -36,10 +49,7 @@ class Pushup:
                            start=160, departure=145, target=self.target, checks=checks)
 
     def update_front(self, pose):
-        arms = [
-            pose.points(*(f"{side}_{joint}" for joint in ("shoulder", "elbow", "wrist")))
-            for side in ("left", "right")
-        ]
+        arms = [pose.points(*arm) for arm in self.front_arms]
         if any(arm is None for arm in arms):
             return self.cycle.update(pose.timestamp_ms, None)
 

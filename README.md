@@ -193,3 +193,20 @@ Run python -m posefit.history workouts.sqlite --stats to see session counts, act
 Run python -m posefit lunge --side left --model models/pose_landmarker_lite.task and position the camera at your side with both feet in frame. Begin standing, keep the selected lead foot forward, step back with the other foot, then return to standing. Run a separate set with --side right for the opposite lead leg.
 
 The prototype counts full and partial cycles, suspends evaluation when required landmarks are obscured, and flags visible forward torso lean at the bottom. The default lead knee target is 110 degrees. Override it with --target-angle. Lunge thresholds have been tested with synthetic landmarks and still need live validation.
+
+## Exercise variations and external load
+
+| Exercise | Option | What changes |
+| --- | --- | --- |
+| Push-up | `--variant knee` | Side-view elbow-based rep counting with hip alignment measured from shoulder to knee. |
+| Pull-up | `--variant chest-to-bar` | Calibrate the bar as usual. The rep requires the selected shoulder to reach bar height as a proxy for a higher pull. |
+| Squat | `--variant pause` | Hold the bottom position for at least one second before returning to standing. Works with either supported camera view. |
+| Bulgarian split squat | `bulgarian-split-squat --side left` | Side-view lead-knee range with checks for lead heel lift and forward torso lean. The rear ankle must appear elevated and behind the lead foot. |
+
+```powershell
+python -m posefit bulgarian-split-squat --side left --weight-kg 16 --model models/pose_landmarker_lite.task --history workouts.sqlite
+```
+
+Choose the lead leg with `--side` and keep both feet and the lead hip, knee, and ankle in frame. Start tall in the split stance and keep the rear foot elevated. Run a separate set for each lead leg. `--weight-kg` logs the total external load (two 8 kg dumbbells total 16 kg). Omit it for an unspecified load or use zero to explicitly log bodyweight. The summary and optional local history store the entered weight. The webcam tracks body landmarks. Load and equipment contact are not inferred from the image.
+
+These variants use provisional thresholds. Live webcam testing remains pending.

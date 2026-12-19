@@ -1,8 +1,8 @@
 # FIT-WITH-FORM Android
 
-Open this directory as a Gradle project in Android Studio, or build it from PowerShell with a JDK 17 and Android SDK Platform 35. The build uses Android Gradle Plugin 8.7.3 and the checked-in Gradle 8.9 wrapper. Install Android SDK Build-Tools 34.0.0 through SDK Manager.
+Open this directory as a Gradle project in Android Studio, or build it from PowerShell with JDK 17 or 21 and Android SDK Platform 35. The build uses Android Gradle Plugin 8.7.3 and the checked-in Gradle 8.9 wrapper. Both modules target Java 17 bytecode. Install Android SDK Build-Tools 34.0.0 through SDK Manager.
 
-Set the SDK path in Android Studio or in the local, ignored `android/local.properties` file using `sdk.dir`. Set `JAVA_HOME` to JDK 17 for command-line builds.
+Set the SDK path through Android Studio, `ANDROID_HOME`, or `sdk.dir` in the local, ignored `android/local.properties` file. Use the same supported JDK in Android Studio's Gradle settings and `JAVA_HOME` for terminal builds.
 
 ```powershell
 cd android

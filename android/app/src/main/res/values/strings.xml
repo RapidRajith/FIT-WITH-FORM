@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">FIT-WITH-FORM</string>
+    <string name="scaffold_status">Android scaffold ready for workout integration</string>
+</resources>

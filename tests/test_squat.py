@@ -5,6 +5,39 @@ from posefit.squat import Squat
 
 
 class SquatTests(unittest.TestCase):
+    @staticmethod
+    def front(ms, hip_y, span=40, knee_y=50):
+        return Pose(ms, {
+            f"{side}_{joint}": Point(x, y)
+            for side, x in (("left", -span / 2), ("right", span / 2))
+            for joint, y in (("hip", hip_y), ("knee", knee_y), ("ankle", 100))
+        })
+
+    def test_stance_changes_between_reps_and_foot_spacing_during_descent(self):
+        analyzer = Squat(view="front")
+        for i, (span, label) in enumerate(((20, "narrow"), (40, "standard"), (70, "wide"))):
+            for j, hip_y in enumerate((0, 25, 48, 25, 0)):
+                width = span * 0.65 if j == 2 else span
+                result = analyzer.update(self.front(i * 750 + j * 150, hip_y, width))
+            self.assertEqual(result.outcome, Outcome.COMPLETED)
+            self.assertEqual(analyzer.rep_stance, label)
+
+    def test_single_frame_dip_filtered_and_shallow_rep_incomplete(self):
+        analyzer = Squat(view="front")
+        for i, height in enumerate((0, 0, 55, 0, 0)):
+            self.assertIsNone(analyzer.update(self.front(i * 40, height)))
+        self.assertIsNone(analyzer.cycle.departed_ms)
+        for i, height in enumerate((25, 35, 25, 0)):
+            result = analyzer.update(self.front(400 + i * 150, height))
+        self.assertEqual(result.outcome, Outcome.INCOMPLETE)
+
+    def test_perspective_allowance_requires_large_drop_and_respects_custom_target(self):
+        for target, expected in ((0.30, Outcome.COMPLETED), (0.60, Outcome.INCOMPLETE)):
+            analyzer = Squat(view="front", target=target)
+            for i, y in enumerate((0, 25, 52, 25, 0)):
+                result = analyzer.update(self.front(i * 150, y, knee_y=67 if i == 2 else 50))
+            self.assertEqual(result.outcome, expected)
+
     def test_cycle_flags_shallow_bottom_and_omits_unseen_heel(self):
         analyzer = Squat()
         hips = [(1, 0), (0, 0), (0, 0.9), (0, 0), (1, 0)]

@@ -178,6 +178,18 @@ The analyzer uses video timestamps and prints a JSON summary with attempt times,
 
 The side-view default requires a 160° return and a descent to 100° or below. The examples use a more permissive 140° return based on the visible elbow angles in these clips. That setting can count partial extensions. Side view checks hip sag and pike. Use `--view front` without a start angle for arm symmetry. The score summarizes observed checks. Measuring accuracy requires independently labeled examples.
 
+## Test recorded squats
+
+Front-view squats use the median of three recent landmark samples within 100 ms. The analyzer estimates narrow, standard or wide stance from ankle spacing relative to standing leg height. These labels describe the projected stance and can change with camera angle. The replay shows estimated hip drop, and the JSON records the stance at the start of each attempt.
+
+The default depth check requires at least 30% hip drop and a hip-to-knee height difference within a quarter of the standing thigh height. At 50% drop or more, it allows up to a third to accommodate perspective. The front-view form score covers inward knee movement only. Use independently labeled clips to validate depth and form.
+
+Use `--exercise squat --view front` for knee tracking or `--view side --side left` for depth, torso lean and heel lift with the left side visible. Start each set standing with both feet in frame. For a video with breaks or stance changes, specify each set's start and end in seconds. The analyzer recalibrates at the start of each window and pauses counting outside the windows. The replay keeps the original timeline.
+
+```powershell
+python -m posefit.video sampleTestCase/SQUATS1.mp4 --exercise squat --view front --model pose_landmarker_lite.task --set-window 0 25 --set-window 43 68 --set-window 89 112 --output recordings/SQUATS1_sets.mp4 --play
+```
+
 ## Evaluate repetition events
 
 Export a JSON array with one object per session. Each object has participant_id, split (train, validation or test), expected_completed_ms and detected_completed_ms. The last two fields contain completed repetition end timestamps in milliseconds relative to the same recording start. Labelled and detected events are paired one to one within the tolerance. Divide participants across splits before tuning. Keep participant recordings and identifying information outside Git.

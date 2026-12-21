@@ -129,6 +129,12 @@ def main(argv=None):
         if pullup and session.analyzer is None:
             lines.append("Face the camera with arms visible. Click the bar to calibrate.")
         elif pullup:
+            lines[1] = (f"Total {counts['completed'] + counts['flagged']}   Correct {counts['completed']}   "
+                        f"Flagged {counts['flagged']}   Incomplete {counts['incomplete']}   "
+                        f"Unassessable {counts['unassessable']}")
+            lines.extend(session.analyzer.feedback())
+            if session.latest and session.latest.errors:
+                lines.append("Last: " + ", ".join(session.analyzer.last_reasons.values()))
             y = round(session.analyzer.bar_y)
             cv2.line(frame, (0, y), (frame.shape[1] - 1, y), (0, 220, 255), 2)
         elif lunge:
@@ -138,6 +144,8 @@ def main(argv=None):
         elif view == "front":
             if options.exercise == "squat":
                 lines.append("Face the camera squarely. Stand upright with both feet visible.")
+                if analyzer.drop is not None:
+                    lines.append(f"Stance: {analyzer.stance_label}   Hip drop: {analyzer.drop:.0%}")
             else:
                 lines.append("Place the camera in front of your head. Start with both arms straight.")
         else:

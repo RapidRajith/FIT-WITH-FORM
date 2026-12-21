@@ -6,7 +6,8 @@ from .core import Cycle, Position, angle, track_angle
 
 
 class Pushup:
-    def __init__(self, side="left", *, view="side", target=None, variant="standard"):
+    def __init__(self, side="left", *, view="side", target=None, variant="standard",
+                 start_angle=160):
         if variant == "knee" and view != "side":
             raise ValueError("Knee push-ups require a side camera view")
         self.side = side
@@ -19,6 +20,9 @@ class Pushup:
             ("right_shoulder", "right_elbow", "right_wrist"),
         )
         self.target = target if target is not None else (100 if view == 'side' else 0.45)
+        if view == "side" and not self.target < start_angle - 15 <= 165:
+            raise ValueError("Start angle must exceed target by more than 15 degrees and be at most 180")
+        self.start_angle = start_angle
         self.cycle = Cycle()
         self.top = None
 
@@ -33,7 +37,7 @@ class Pushup:
         elbow_angle = angle(*arm) if arm else None
         if elbow_angle is None:
             return self.cycle.update(pose.timestamp_ms, None)
-        if elbow_angle >= 160:
+        if elbow_angle >= self.start_angle:
             return self.cycle.update(pose.timestamp_ms, Position.START)
         body = pose.points(*self.body)
         checks = {}
@@ -46,7 +50,8 @@ class Pushup:
                                 - dy * (hip.x - shoulder.x) * (1 if dx > 0 else -1)) / length**2
                 checks = {"hip_sag": displacement > 0.08, "hip_pike": displacement < -0.08}
         return track_angle(self.cycle, pose.timestamp_ms, elbow_angle,
-                           start=160, departure=145, target=self.target, checks=checks)
+                           start=self.start_angle, departure=self.start_angle - 15,
+                           target=self.target, checks=checks)
 
     def update_front(self, pose):
         arms = [pose.points(*arm) for arm in self.front_arms]

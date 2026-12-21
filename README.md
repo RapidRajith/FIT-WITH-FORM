@@ -165,6 +165,19 @@ Use --side right when the right side faces the camera. For pull-ups, face the ca
 3. Run a front-view pull-up. Click the bar, start at a hang, and confirm a full cycle counts, a partial cycle is incomplete, and losing required landmarks suspends the active rep.
 4. Confirm the overlay and workout summary match observations and pause, resume, reset, and quit work. Run each check in good lighting with a fixed camera. Use R to recalibrate after moving the camera.
 
+## Test recorded push-ups
+
+Use a local Pose Landmarker model and a video that OpenCV can decode, including iPhone MOV files. Select the arm closest to the camera. The following examples use a model in the project root.
+
+```powershell
+python -m posefit.video sampleTestCase/IMG_4009.MOV --model pose_landmarker_lite.task --side left --start-angle 140 --output recordings/IMG_4009.mp4 --play
+python -m posefit.video sampleTestCase/IMG_4012.MOV --model pose_landmarker_lite.task --side right --start-angle 140 --output recordings/IMG_4012.mp4 --play
+```
+
+The analyzer uses video timestamps and prints a JSON summary with attempt times, outcomes and observed checks. Omit both `--output` and `--play` for analysis only. The silent MP4 replay uses the average frame rate. Press Space to play or pause, R to restart and Q to close. Local samples and replays in these two folders are ignored by Git.
+
+The side-view default requires a 160° return and a descent to 100° or below. The examples use a more permissive 140° return based on the visible elbow angles in these clips. That setting can count partial extensions. Side view checks hip sag and pike. Use `--view front` without a start angle for arm symmetry. The score summarizes observed checks. Measuring accuracy requires independently labeled examples.
+
 ## Evaluate repetition events
 
 Export a JSON array with one object per session. Each object has participant_id, split (train, validation or test), expected_completed_ms and detected_completed_ms. The last two fields contain completed repetition end timestamps in milliseconds relative to the same recording start. Labelled and detected events are paired one to one within the tolerance. Divide participants across splits before tuning. Keep participant recordings and identifying information outside Git.

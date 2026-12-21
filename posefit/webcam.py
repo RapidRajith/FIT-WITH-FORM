@@ -47,10 +47,9 @@ def draw_skeleton(cv2, frame, pose):
             cv2.line(frame, pixels[start], pixels[end], (60, 230, 120), 2)
 
 
-def run_camera(model_path, camera_index, render, key_pressed, mouse_clicked=None):
+def create_detector(model_path):
     if not Path(model_path).is_file():
         raise ValueError(f"Pose Landmarker model file was not found at {model_path}")
-    import cv2
     import mediapipe as mp
 
     vision = mp.tasks.vision
@@ -59,6 +58,22 @@ def run_camera(model_path, camera_index, render, key_pressed, mouse_clicked=None
         running_mode=vision.RunningMode.VIDEO,
         num_poses=1,
     )
+    return vision.PoseLandmarker.create_from_options(options)
+
+
+def detect_pose(cv2, detector, frame, timestamp_ms):
+    import mediapipe as mp
+
+    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
+    result = detector.detect_for_video(image, timestamp_ms)
+    height, width = frame.shape[:2]
+    return convert_pose(result, width, height, timestamp_ms)
+
+
+def run_camera(model_path, camera_index, render, key_pressed, mouse_clicked=None):
+    import cv2
+
     window = "PoseFit"
     camera = cv2.VideoCapture(camera_index)
     try:
@@ -71,18 +86,14 @@ def run_camera(model_path, camera_index, render, key_pressed, mouse_clicked=None
                     mouse_clicked(x, y)
 
             cv2.setMouseCallback(window, on_mouse)
-        with vision.PoseLandmarker.create_from_options(options) as detector:
+        with create_detector(model_path) as detector:
             last_ms = -1
             while True:
                 success, frame = camera.read()
                 if not success:
                     raise RuntimeError("The camera stopped returning frames")
                 last_ms = max(last_ms + 1, monotonic_ns() // 1_000_000)
-                rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-                image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
-                result = detector.detect_for_video(image, last_ms)
-                height, width = frame.shape[:2]
-                pose = convert_pose(result, width, height, last_ms)
+                pose = detect_pose(cv2, detector, frame, last_ms)
                 draw_skeleton(cv2, frame, pose)
                 render(cv2, frame, pose)
                 cv2.imshow(window, frame)

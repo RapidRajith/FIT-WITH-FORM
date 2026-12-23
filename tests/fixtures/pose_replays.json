@@ -1,0 +1,170 @@
+[
+  {"name":"unobserved hips","exercise":"pushup","view":"side","side":"left","bar_y":null,
+   "frames": [
+     {"ms":0,"points":{"left_shoulder":[0,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":150,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":300,"points":{"left_shoulder":[1,1.1,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":450,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":600,"points":{"left_shoulder":[0,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}}
+   ],
+   "events": [{"ms":600,"outcome":"COMPLETED","assessed":[],"errors":[]}]},
+  {"name":"no initial extension","exercise":"pushup","view":"side","side":"left","bar_y":null,
+   "frames": [
+     {"ms":0,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":150,"points":{"left_shoulder":[1,1.1,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":300,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":450,"points":{"left_shoulder":[0,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}}
+   ],
+   "events": []},
+  {"name":"short effort","exercise":"pushup","view":"side","side":"left","bar_y":null,
+   "frames": [
+     {"ms":0,"points":{"left_shoulder":[0,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":40,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":80,"points":{"left_shoulder":[1,1.1,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":120,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":160,"points":{"left_shoulder":[0,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}}
+   ],
+   "events": []},
+  {"name":"missing shoulder","exercise":"pushup","view":"side","side":"left","bar_y":null,
+   "frames": [
+     {"ms":0,"points":{"left_shoulder":[0,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":150,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":300,"points":{}}
+   ],
+   "events": [{"ms":300,"outcome":"UNASSESSABLE","assessed":[],"errors":[]}]},
+  {"name":"time gap","exercise":"pushup","view":"side","side":"left","bar_y":null,
+   "frames": [
+     {"ms":0,"points":{"left_shoulder":[0,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":150,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":651,"points":{"left_shoulder":[1,1.1,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}}
+   ],
+   "events": [{"ms":651,"outcome":"UNASSESSABLE","assessed":[],"errors":[]}]},
+  {"name":"stale depth ignored","exercise":"pushup","view":"side","side":"left","bar_y":null,
+   "frames": [
+     {"ms":0,"points":{"left_shoulder":[0,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":150,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":140,"points":{"left_shoulder":[1,1.1,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":450,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":600,"points":{"left_shoulder":[0,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}}
+   ],
+   "events": [{"ms":600,"outcome":"INCOMPLETE","assessed":[],"errors":[]}]},
+  {"name":"two cycles","exercise":"pushup","view":"side","side":"left","bar_y":null,
+   "frames": [
+     {"ms":0,"points":{"left_shoulder":[0,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":150,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":300,"points":{"left_shoulder":[1,1.1,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":450,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":600,"points":{"left_shoulder":[0,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":750,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":900,"points":{"left_shoulder":[1,1.1,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":1050,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}},
+     {"ms":1200,"points":{"left_shoulder":[0,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1]}}
+   ],
+   "events": [{"ms":600,"outcome":"COMPLETED","assessed":[],"errors":[]},{"ms":1200,"outcome":"COMPLETED","assessed":[],"errors":[]}]},
+  {"name":"hip_sag","exercise":"pushup","view":"side","side":"left","bar_y":null,
+   "frames": [
+     {"ms":0,"points":{"left_shoulder":[0,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_hip":[5,4,1],"left_ankle":[10,2,1]}},
+     {"ms":150,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_hip":[5,4,1],"left_ankle":[10,2,1]}},
+     {"ms":300,"points":{"left_shoulder":[1,1.1,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_hip":[5,4,1],"left_ankle":[10,2,1]}},
+     {"ms":450,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_hip":[5,4,1],"left_ankle":[10,2,1]}},
+     {"ms":600,"points":{"left_shoulder":[0,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_hip":[5,4,1],"left_ankle":[10,2,1]}}
+   ],
+   "events": [{"ms":600,"outcome":"COMPLETED","assessed":["hip_pike","hip_sag"],"errors":["hip_sag"]}]},
+  {"name":"hip_pike","exercise":"pushup","view":"side","side":"left","bar_y":null,
+   "frames": [
+     {"ms":0,"points":{"left_shoulder":[0,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_hip":[5,-1,1],"left_ankle":[10,2,1]}},
+     {"ms":150,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_hip":[5,-1,1],"left_ankle":[10,2,1]}},
+     {"ms":300,"points":{"left_shoulder":[1,1.1,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_hip":[5,-1,1],"left_ankle":[10,2,1]}},
+     {"ms":450,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_hip":[5,-1,1],"left_ankle":[10,2,1]}},
+     {"ms":600,"points":{"left_shoulder":[0,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_hip":[5,-1,1],"left_ankle":[10,2,1]}}
+   ],
+   "events": [{"ms":600,"outcome":"COMPLETED","assessed":["hip_pike","hip_sag"],"errors":["hip_pike"]}]},
+  {"name":"right shallow squat","exercise":"squat","view":"side","side":"right","bar_y":null,
+   "frames": [
+     {"ms":0,"points":{"right_hip":[0,0,1],"right_knee":[0,1,1],"right_ankle":[0,2,1]}},
+     {"ms":150,"points":{"right_hip":[-1,0,1],"right_knee":[0,1,1],"right_ankle":[0,2,1]}},
+     {"ms":300,"points":{"right_hip":[-1,0.8999999999999999,1],"right_knee":[0,1,1],"right_ankle":[0,2,1]}},
+     {"ms":450,"points":{"right_hip":[-1,0,1],"right_knee":[0,1,1],"right_ankle":[0,2,1]}},
+     {"ms":600,"points":{"right_hip":[0,0,1],"right_knee":[0,1,1],"right_ankle":[0,2,1]}}
+   ],
+   "events": [{"ms":600,"outcome":"COMPLETED","assessed":["insufficient_depth"],"errors":["insufficient_depth"]}]},
+  {"name":"heel lift and lean","exercise":"squat","view":"side","side":"right","bar_y":null,
+   "frames": [
+     {"ms":0,"points":{"right_hip":[0,0,1],"right_knee":[0,1,1],"right_ankle":[0,2,1],"right_shoulder":[-4,-1,1],"right_heel":[0,1,1],"right_foot_index":[-1,2,1]}},
+     {"ms":150,"points":{"right_hip":[-1,0,1],"right_knee":[0,1,1],"right_ankle":[0,2,1],"right_shoulder":[-4,-1,1],"right_heel":[0,1,1],"right_foot_index":[-1,2,1]}},
+     {"ms":300,"points":{"right_hip":[-1,0.8999999999999999,1],"right_knee":[0,1,1],"right_ankle":[0,2,1],"right_shoulder":[-4,-1,1],"right_heel":[0,1,1],"right_foot_index":[-1,2,1]}},
+     {"ms":450,"points":{"right_hip":[-1,0,1],"right_knee":[0,1,1],"right_ankle":[0,2,1],"right_shoulder":[-4,-1,1],"right_heel":[0,1,1],"right_foot_index":[-1,2,1]}},
+     {"ms":600,"points":{"right_hip":[0,0,1],"right_knee":[0,1,1],"right_ankle":[0,2,1],"right_shoulder":[-4,-1,1],"right_heel":[0,1,1],"right_foot_index":[-1,2,1]}}
+   ],
+   "events": [{"ms":600,"outcome":"COMPLETED","assessed":["heel_lift","insufficient_depth","torso_lean"],"errors":["heel_lift","insufficient_depth","torso_lean"]}]},
+  {"name":"knee tracking -1","exercise":"squat","view":"front","side":"left","bar_y":null,
+   "frames": [
+     {"ms":0,"points":{"left_hip":[-10,0,1],"right_hip":[10,0,1],"left_ankle":[-10,100,1],"right_ankle":[10,100,1],"left_knee":[-10,50,1],"right_knee":[10,50,1]}},
+     {"ms":150,"points":{"left_hip":[-10,25,1],"right_hip":[10,25,1],"left_ankle":[-10,100,1],"right_ankle":[10,100,1],"left_knee":[-10,50,1],"right_knee":[10,50,1]}},
+     {"ms":300,"points":{"left_hip":[-10,48,1],"right_hip":[10,48,1],"left_ankle":[-10,100,1],"right_ankle":[10,100,1],"left_knee":[-5,50,1],"right_knee":[10,50,1]}},
+     {"ms":450,"points":{"left_hip":[-10,25,1],"right_hip":[10,25,1],"left_ankle":[-10,100,1],"right_ankle":[10,100,1],"left_knee":[-10,50,1],"right_knee":[10,50,1]}},
+     {"ms":600,"points":{"left_hip":[-10,0,1],"right_hip":[10,0,1],"left_ankle":[-10,100,1],"right_ankle":[10,100,1],"left_knee":[-10,50,1],"right_knee":[10,50,1]}}
+   ],
+   "events": [{"ms":600,"outcome":"COMPLETED","assessed":["knees_inward"],"errors":["knees_inward"]}]},
+  {"name":"knee tracking 1","exercise":"squat","view":"front","side":"left","bar_y":null,
+   "frames": [
+     {"ms":0,"points":{"left_hip":[10,0,1],"right_hip":[-10,0,1],"left_ankle":[10,100,1],"right_ankle":[-10,100,1],"left_knee":[10,50,1],"right_knee":[-10,50,1]}},
+     {"ms":150,"points":{"left_hip":[10,25,1],"right_hip":[-10,25,1],"left_ankle":[10,100,1],"right_ankle":[-10,100,1],"left_knee":[10,50,1],"right_knee":[-10,50,1]}},
+     {"ms":300,"points":{"left_hip":[10,48,1],"right_hip":[-10,48,1],"left_ankle":[10,100,1],"right_ankle":[-10,100,1],"left_knee":[5,50,1],"right_knee":[-10,50,1]}},
+     {"ms":450,"points":{"left_hip":[10,25,1],"right_hip":[-10,25,1],"left_ankle":[10,100,1],"right_ankle":[-10,100,1],"left_knee":[10,50,1],"right_knee":[-10,50,1]}},
+     {"ms":600,"points":{"left_hip":[10,0,1],"right_hip":[-10,0,1],"left_ankle":[10,100,1],"right_ankle":[-10,100,1],"left_knee":[10,50,1],"right_knee":[-10,50,1]}}
+   ],
+   "events": [{"ms":600,"outcome":"COMPLETED","assessed":["knees_inward"],"errors":["knees_inward"]}]},
+  {"name":"ankle dropout","exercise":"squat","view":"front","side":"left","bar_y":null,
+   "frames": [
+     {"ms":0,"points":{"left_hip":[10,0,1],"right_hip":[-10,0,1],"left_ankle":[10,100,1],"right_ankle":[-10,100,1],"left_knee":[10,50,1],"right_knee":[-10,50,1]}},
+     {"ms":150,"points":{"left_hip":[10,25,1],"right_hip":[-10,25,1],"left_ankle":[10,100,1],"right_ankle":[-10,100,1],"left_knee":[10,50,1],"right_knee":[-10,50,1]}},
+     {"ms":300,"points":{"left_hip":[10,48,1],"right_hip":[-10,48,1],"left_ankle":[10,100,1],"right_ankle":[-10,100,0.59],"left_knee":[5,50,1],"right_knee":[-10,50,1]}}
+   ],
+   "events": [{"ms":300,"outcome":"UNASSESSABLE","assessed":[],"errors":[]}]},
+  {"name":"push symmetry 0","exercise":"pushup","view":"front","side":"left","bar_y":null,
+   "frames": [
+     {"ms":0,"points":{"left_shoulder":[-20,0,1],"left_elbow":[-20,75,1],"left_wrist":[-20,100,1],"right_shoulder":[20,0,1],"right_elbow":[20,75,1],"right_wrist":[20,100,1]}},
+     {"ms":150,"points":{"left_shoulder":[-20,25,1],"left_elbow":[-20,75,1],"left_wrist":[-20,100,1],"right_shoulder":[20,25,1],"right_elbow":[20,75,1],"right_wrist":[20,100,1]}},
+     {"ms":300,"points":{"left_shoulder":[-20,60,1],"left_elbow":[-20,75,1],"left_wrist":[-20,100,1],"right_shoulder":[20,60,1],"right_elbow":[20,75,1],"right_wrist":[20,100,1]}},
+     {"ms":450,"points":{"left_shoulder":[-20,25,1],"left_elbow":[-20,75,1],"left_wrist":[-20,100,1],"right_shoulder":[20,25,1],"right_elbow":[20,75,1],"right_wrist":[20,100,1]}},
+     {"ms":600,"points":{"left_shoulder":[-20,0,1],"left_elbow":[-20,75,1],"left_wrist":[-20,100,1],"right_shoulder":[20,0,1],"right_elbow":[20,75,1],"right_wrist":[20,100,1]}}
+   ],
+   "events": [{"ms":600,"outcome":"COMPLETED","assessed":["uneven_pushup"],"errors":[]}]},
+  {"name":"push symmetry 25","exercise":"pushup","view":"front","side":"left","bar_y":null,
+   "frames": [
+     {"ms":0,"points":{"left_shoulder":[-20,0,1],"left_elbow":[-20,75,1],"left_wrist":[-20,100,1],"right_shoulder":[20,0,1],"right_elbow":[20,75,1],"right_wrist":[20,100,1]}},
+     {"ms":150,"points":{"left_shoulder":[-20,25,1],"left_elbow":[-20,75,1],"left_wrist":[-20,100,1],"right_shoulder":[20,25,1],"right_elbow":[20,75,1],"right_wrist":[20,100,1]}},
+     {"ms":300,"points":{"left_shoulder":[-20,60,1],"left_elbow":[-20,75,1],"left_wrist":[-20,100,1],"right_shoulder":[20,35,1],"right_elbow":[20,75,1],"right_wrist":[20,100,1]}},
+     {"ms":450,"points":{"left_shoulder":[-20,25,1],"left_elbow":[-20,75,1],"left_wrist":[-20,100,1],"right_shoulder":[20,25,1],"right_elbow":[20,75,1],"right_wrist":[20,100,1]}},
+     {"ms":600,"points":{"left_shoulder":[-20,0,1],"left_elbow":[-20,75,1],"left_wrist":[-20,100,1],"right_shoulder":[20,0,1],"right_elbow":[20,75,1],"right_wrist":[20,100,1]}}
+   ],
+   "events": [{"ms":600,"outcome":"COMPLETED","assessed":["uneven_pushup"],"errors":["uneven_pushup"]}]},
+  {"name":"bar 0","exercise":"pullup","view":"front","side":"left","bar_y":0,
+   "frames": [
+     {"ms":0,"points":{"left_shoulder":[0,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_mouth":[0,0,1],"right_mouth":[1,0,1]}},
+     {"ms":150,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_mouth":[0,0,1],"right_mouth":[1,0,1]}},
+     {"ms":300,"points":{"left_shoulder":[1,1.1,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_mouth":[0,0,1],"right_mouth":[1,0,1]}},
+     {"ms":450,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_mouth":[0,0,1],"right_mouth":[1,0,1]}},
+     {"ms":600,"points":{"left_shoulder":[0,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_mouth":[0,0,1],"right_mouth":[1,0,1]}}
+   ],
+   "events": [{"ms":600,"outcome":"INCOMPLETE","assessed":["lateral_swing"],"errors":["lateral_swing"]}]},
+  {"name":"bar 1","exercise":"pullup","view":"front","side":"left","bar_y":1,
+   "frames": [
+     {"ms":0,"points":{"left_shoulder":[0,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_mouth":[0,0,1],"right_mouth":[1,0,1]}},
+     {"ms":150,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_mouth":[0,0,1],"right_mouth":[1,0,1]}},
+     {"ms":300,"points":{"left_shoulder":[1,1.1,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_mouth":[0,0,1],"right_mouth":[1,0,1]}},
+     {"ms":450,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_mouth":[0,0,1],"right_mouth":[1,0,1]}},
+     {"ms":600,"points":{"left_shoulder":[0,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_mouth":[0,0,1],"right_mouth":[1,0,1]}}
+   ],
+   "events": [{"ms":600,"outcome":"COMPLETED","assessed":["lateral_swing"],"errors":["lateral_swing"]}]},
+  {"name":"sustained asymmetry","exercise":"pullup","view":"front","side":"left","bar_y":1,
+   "frames": [
+     {"ms":0,"points":{"left_shoulder":[0,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_mouth":[0,0,1],"right_mouth":[1,0,1],"right_shoulder":[4,2,1],"right_elbow":[4,1,1],"right_wrist":[4,0,1]}},
+     {"ms":150,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_mouth":[0,0,1],"right_mouth":[1,0,1],"right_shoulder":[4,2,1],"right_elbow":[4,1,1],"right_wrist":[4,0,1]}},
+     {"ms":300,"points":{"left_shoulder":[1,1.1,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_mouth":[0,0,1],"right_mouth":[1,0,1],"right_shoulder":[4,2,1],"right_elbow":[4,1,1],"right_wrist":[4,0,1]}},
+     {"ms":450,"points":{"left_shoulder":[1,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_mouth":[0,0,1],"right_mouth":[1,0,1],"right_shoulder":[4,2,1],"right_elbow":[4,1,1],"right_wrist":[4,0,1]}},
+     {"ms":600,"points":{"left_shoulder":[0,2,1],"left_elbow":[0,1,1],"left_wrist":[0,0,1],"left_mouth":[0,0,1],"right_mouth":[1,0,1],"right_shoulder":[4,2,1],"right_elbow":[4,1,1],"right_wrist":[4,0,1]}}
+   ],
+   "events": [{"ms":600,"outcome":"COMPLETED","assessed":["lateral_swing","uneven_pull"],"errors":["lateral_swing","uneven_pull"]}]}
+]

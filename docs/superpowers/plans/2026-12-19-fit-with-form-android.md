@@ -8,7 +8,7 @@
 
 **Tech stack** — Kotlin, Gradle Wrapper, Android SDK, CameraX, MediaPipe Tasks, Android Views for the initial camera UI, and local persistence for the follow-up. Use compatible stable dependency versions and pin the versions verified in Phase 1.
 
-**Spec** — [PoseFit AI PRD](../../../POSEFIT%20AI%20_PRD.md). This plan expands the Android work in the [prototype plan](2026-12-13-posefit.md). The Python baseline is commit 6559d7f.
+**Spec** — [PoseFit AI PRD](../../../POSEFIT%20AI%20_PRD.md). This plan expands the Android work in the [prototype plan](2026-12-13-posefit.md). Replay parity uses the updated Python baseline at e70c0c5.
 
 ## Constraints and decisions
 
@@ -22,17 +22,17 @@
 
 ## Phase 1 — Android scaffold and shared replay contract
 
-- [ ] Create the Gradle Wrapper, `android/settings.gradle.kts`, `android/app/build.gradle.kts`, and `android/core/build.gradle.kts`. Pin Gradle, AGP, Kotlin, and SDK levels after checking compatibility. Add a launchable debug activity and keep SDK paths and build outputs out of Git.
-- [ ] Add `tests/fixtures/pose_replays.json` and `tests/test_pose_replays.py`. Use one test vector format containing exercise, view, side, optional bar height in pixels, timestamped landmark triplets (x, y, confidence), and expected rep events with assessed and failed checks. Populate it with the current synthetic examples and explicit no-rep, dropout, and stale-frame sequences. Expected outcomes come from reviewed fixture assertions.
-- [ ] Define `PoseFrame(timestampMs: Long, landmarks: Map<String, Point>)`, `Point(x: Double, y: Double, confidence: Double)`, `RepEvent`, and `ExerciseAnalyzer.update(frame: PoseFrame): RepEvent?` plus `reset()` in `android/core/src/main/kotlin/fitwithform/core/Pose.kt`. A null result means the frame did not produce a rep event.
-- [ ] Verify `python -m unittest discover -s tests` and, from `android/`, `.\gradlew.bat :core:test :app:assembleDebug`. The debug APK and a successful Python fixture replay close this phase.
+- [x] Create the Gradle Wrapper, `android/settings.gradle.kts`, `android/app/build.gradle.kts`, and `android/core/build.gradle.kts`. Pin Gradle, AGP, Kotlin, and SDK levels after checking compatibility. Add a launchable debug activity and keep SDK paths and build outputs out of Git.
+- [x] Add `tests/fixtures/pose_replays.json` and `tests/test_pose_replays.py`. Use one test vector format containing exercise, view, side, optional bar height in pixels, timestamped landmark triplets (x, y, confidence), and expected rep events with assessed and failed checks. Populate it with the current synthetic examples and explicit no-rep, dropout, and stale-frame sequences. Expected outcomes come from reviewed fixture assertions.
+- [x] Define `PoseFrame(timestampMs: Long, landmarks: Map<String, Point>)`, `Point(x: Double, y: Double, confidence: Double)`, `RepEvent`, and `ExerciseAnalyzer.update(frame: PoseFrame): RepEvent?` plus `reset()` in `android/core/src/main/kotlin/fitwithform/core/Pose.kt`. A null result means the frame did not produce a rep event.
+- [x] Verify `python -m unittest discover -s tests` and, from `android/`, `.\gradlew.bat :core:test :app:assembleDebug`. The debug APK and a successful Python fixture replay close this phase.
 
 ## Phase 2 — Port the three MVP exercise analyzers
 
-- [ ] Port the angle helper and cycle state machine into `android/core/src/main/kotlin/fitwithform/core/Cycle.kt`. Match the Python boundaries for confidence, timestamps, interruption, minimum attempt duration, and continuous target holds. Test that stale frames cannot advance state, a gap ends an active attempt as unassessable, and a partial movement returning to start produces an incomplete event.
-- [ ] Add `Squat.kt`, `PushUp.kt`, and `PullUp.kt` under the Kotlin core package. Match Python thresholds and reset behavior. Include side squat depth, torso lean and heel lift, front squat inward knee tracking, side push-up elbow range and hip alignment, front push-up symmetry, and strict pull-up hang, bar clearance, swing and asymmetry.
-- [ ] Add `ReplayParityTest.kt` under the core test package. Run the shared fixture data through Kotlin. Assert exact event ordering, timestamps, outcome and form-check sets for all three exercises, including mirrored views, shoulder or ankle occlusion, missing optional landmarks, and incomplete reps.
-- [ ] Verify `.\gradlew.bat :core:test` and the Python suite. Review any intended behavior changes explicitly before updating a shared fixture.
+- [x] Port the angle helper and cycle state machine into `android/core/src/main/kotlin/fitwithform/core/Cycle.kt`. Match the Python boundaries for confidence, timestamps, interruption, minimum attempt duration, and continuous target holds. Test that stale frames cannot advance state, a gap ends an active attempt as unassessable, and a partial movement returning to start produces an incomplete event.
+- [x] Add `Squat.kt`, `PushUp.kt`, and `PullUp.kt` under the Kotlin core package. Match Python thresholds and reset behavior. Include side squat depth, torso lean and heel lift, front squat inward knee tracking, side push-up elbow range and hip alignment, front push-up symmetry, and strict pull-up hang, bar clearance, swing and asymmetry.
+- [x] Add `ReplayParityTest.kt` under the core test package. Run the shared fixture data through Kotlin. Assert exact event ordering, timestamps, outcome and form-check sets for all three exercises, including mirrored views, shoulder or ankle occlusion, missing optional landmarks, and incomplete reps.
+- [x] Verify `.\gradlew.bat :core:test` and the Python suite. Review any intended behavior changes explicitly before updating a shared fixture.
 
 ## Phase 3 — Offline Android camera and overlay
 

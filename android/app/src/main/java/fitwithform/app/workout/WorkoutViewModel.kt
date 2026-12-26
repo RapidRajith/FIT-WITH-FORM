@@ -3,7 +3,11 @@ package fitwithform.app.workout
 import androidx.lifecycle.ViewModel
 import fitwithform.core.*
 
-enum class Exercise(val title: String) { SQUAT("Squats"), PUSH("Push-ups"), PULL("Pull-ups") }
+enum class Exercise(val title: String, val variation: String? = null) {
+    SQUAT("Squats", "Pause"), PUSH("Push-ups", "Knee"), PULL("Pull-ups", "Chest-to-bar"),
+    LUNGE("Reverse lunge"), SPLIT("Bulgarian split squat");
+    val unilateral get() = this == LUNGE || this == SPLIT
+}
 enum class Stage { SETUP, ACTIVE, PAUSED, FINISHED }
 
 data class Totals(val clean: Int = 0, val flagged: Int = 0, val incomplete: Int = 0,
@@ -18,6 +22,39 @@ data class Totals(val clean: Int = 0, val flagged: Int = 0, val incomplete: Int 
 }
 
 class WorkoutViewModel : ViewModel() {
+    var alternate = false
+        private set
+    val variant get() = if (alternate) exercise.variation ?: "Standard" else "Standard"
+    var loadText = ""
+    var targetText = ""
+    var voice = false
+    var history = false
+    var historyDemo = false
+    var recorded = false
+    var voiceEvent = 0
+        private set
+    var elapsedMs = 0L
+        private set
+    val errors = mutableMapOf<String, Int>()
+    val score = FormScore()
+    val dropTarget get() = front && exercise != Exercise.PULL
+    val defaultTarget get() = when {
+        dropTarget -> if (exercise == Exercise.SQUAT) 30 else 45
+        exercise == Exercise.PUSH -> 100
+        exercise == Exercise.LUNGE -> 110
+        else -> 105
+    }
+    val load get() = loadText.replace(',', '.').toDoubleOrNull()
+    val target get() = targetText.replace(',', '.').toDoubleOrNull() ?: defaultTarget.toDouble()
+    private val threshold get() = if (dropTarget) target / 100 else target
+    fun invalidInput(): String? {
+        val kg = load
+        if (loadText.isNotBlank() && (kg == null || !kg.isFinite() || kg < 0)) return "Enter a nonnegative load in kg."
+        val range = if (dropTarget) 20.0..70.0 else 45.0..140.0
+        if (targetText.isNotBlank() && targetText.replace(',', '.').toDoubleOrNull()?.let { it in range } != true)
+            return if (dropTarget) "Enter a drop from 20 to 70%." else "Enter an angle from 45 to 140 degrees."
+        return null
+    }
     var exercise = Exercise.SQUAT
         private set
     var front = true
@@ -43,10 +80,13 @@ class WorkoutViewModel : ViewModel() {
     val needsBar get() = exercise == Exercise.PULL && analyzer == null
     val view get() = if (front) "front" else "side"
 
-    fun select(type: Exercise, frontal: Boolean, limb: String) {
+    fun select(type: Exercise, frontal: Boolean, limb: String, variation: Boolean = alternate) {
         if (stage != Stage.SETUP) return
+        alternate = type == exercise && variation && type.variation != null
+        val newFront = type == Exercise.PULL || (frontal && !type.unilateral && !(alternate && type == Exercise.PUSH))
+        if (exercise != type || newFront != front) targetText = ""
         exercise = type
-        front = frontal || type == Exercise.PULL
+        front = newFront
         side = limb
     }
 
@@ -69,16 +109,17 @@ class WorkoutViewModel : ViewModel() {
         invalidate()
         if (stage != Stage.ACTIVE) return
         analyzer = when (exercise) {
-            Exercise.SQUAT -> Squat(side, view)
-            Exercise.PUSH -> PushUp(side, view)
-            Exercise.PULL -> if (demo) PullUp(Demo.BAR, side) else null
+            Exercise.SQUAT -> Squat(side, view, alternate, threshold)
+            Exercise.PUSH -> PushUp(side, view, knee = alternate, target = threshold)
+            Exercise.PULL -> if (demo) PullUp(Demo.BAR, side, alternate, threshold) else null
+            Exercise.LUNGE, Exercise.SPLIT -> SplitLeg(side, exercise == Exercise.SPLIT, threshold)
         }
     }
 
     fun calibrate(y: Double) {
         if (exercise == Exercise.PULL && !demo && stage == Stage.ACTIVE) {
             invalidate()
-            analyzer = PullUp(y, side)
+            analyzer = PullUp(y, side, alternate, threshold)
         }
     }
 
@@ -97,6 +138,10 @@ class WorkoutViewModel : ViewModel() {
     fun reset() {
         if (stage == Stage.FINISHED) return
         totals = Totals()
+        score.clear()
+        errors.clear()
+        elapsedMs = 0
+        recorded = false
         demoIndex = 0
         freshInput()
     }
@@ -110,20 +155,27 @@ class WorkoutViewModel : ViewModel() {
     fun setup() {
         stage = Stage.SETUP
         demo = false
+        loadText = ""
         reset()
     }
 
     fun accept(token: Long, frame: PoseFrame) {
         if (token != generation || stage != Stage.ACTIVE || frame.timestampMs <= lastTime) return
+        if (lastTime != Long.MIN_VALUE) elapsedMs += frame.timestampMs - lastTime
         lastTime = frame.timestampMs
         if (demo) demoIndex++
-        val joints = if (exercise == Exercise.SQUAT) listOf("hip","knee","ankle")
+        val joints = if (exercise == Exercise.SQUAT || exercise.unilateral) listOf("hip","knee","ankle")
                      else listOf("shoulder","elbow","wrist")
         val sides = if (front && exercise != Exercise.PULL) listOf("left","right") else listOf(side)
         tracking = sides.all { s -> joints.all { frame.point("${s}_$it") != null } } &&
-            (exercise != Exercise.PULL || frame.point("left_mouth") != null && frame.point("right_mouth") != null)
+            (exercise != Exercise.PULL || alternate || frame.point("left_mouth") != null && frame.point("right_mouth") != null) &&
+            (!exercise.unilateral || frame.point("${side}_heel") != null && frame.point("${side}_foot_index") != null &&
+                frame.point(if (side == "left") "right_ankle" else "left_ankle") != null)
         val event = analyzer?.update(frame) ?: return
         totals = totals.plus(event)
+        score.add(event)
+        event.errors.forEach { errors[it] = (errors[it] ?: 0) + 1 }
+        if (event.outcome != RepOutcome.COMPLETED || event.errors.isNotEmpty()) voiceEvent++
         cue = when (event.outcome) {
             RepOutcome.UNASSESSABLE -> "Tracking lost. Return to the starting position."
             RepOutcome.INCOMPLETE -> "Incomplete. Reach full depth or height, then return."
@@ -133,6 +185,9 @@ class WorkoutViewModel : ViewModel() {
     }
 
     private val cues = mapOf(
+        "split_squat_heel_lift" to "Keep your lead heel down.",
+        "split_squat_forward_lean" to "Keep your torso more upright.",
+        "lunge_forward_lean" to "Keep your torso more upright.",
         "knees_inward" to "Keep knees aligned over feet.",
         "torso_lean" to "Keep your torso more upright.",
         "heel_lift" to "Keep heels down.",

@@ -2,7 +2,8 @@ package fitwithform.core
 
 import kotlin.math.abs
 
-class PullUp(private val barY: Double, private val side: String = "left") : ExerciseAnalyzer {
+class PullUp(private val barY: Double, private val side: String = "left",
+             private val chest: Boolean = false, private val target: Double = 105.0) : ExerciseAnalyzer {
     private data class Sample(val time: Long, val bend: Double, val other: Double?)
     private val cycle = Cycle()
     private val samples = ArrayDeque<Sample>()
@@ -50,7 +51,7 @@ class PullUp(private val barY: Double, private val side: String = "left") : Exer
         val raw = arm?.bend
         val left = frame.point("left_mouth")
         val right = frame.point("right_mouth")
-        if (arm == null || raw == null || left == null || right == null) {
+        if (arm == null || raw == null || (!chest && (left == null || right == null))) {
             clearTracking()
             return cycle.update(now, null)
         }
@@ -70,9 +71,9 @@ class PullUp(private val barY: Double, private val side: String = "left") : Exer
             pending.clear()
             return cycle.update(now, Position.START)
         }
-        val chin = (left.y + right.y) / 2 + 0.18 * arm.length
+        val clearance = if (chest) arm.start.y else (checkNotNull(left).y + checkNotNull(right).y) / 2 + 0.18 * arm.length
         val position = when {
-            bend <= 105 && chin <= barY -> Position.TARGET
+            bend <= target && clearance <= barY -> Position.TARGET
             bend <= returnAngle - 15 || cycle.active -> Position.BETWEEN
             cycle.ready -> return cycle.update(now, Position.START)
             else -> Position.BETWEEN

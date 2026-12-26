@@ -11,7 +11,7 @@ class ReplayParityTest {
                              val assessed: Set<String>, val errors: Set<String>)
     private data class Case(val name: String, val exercise: String, val side: String,
                             val view: String, val bar_y: Double?, val frames: List<Frame>,
-                            val events: List<Event>)
+                            val events: List<Event>, val variant: String?)
 
     @Test fun sharedReplays() {
         val cases = checkNotNull(javaClass.getResourceAsStream("/pose_replays.json"))
@@ -19,9 +19,10 @@ class ReplayParityTest {
         assertTrue(cases.isNotEmpty())
         for (case in cases) {
             val analyzer: ExerciseAnalyzer = when (case.exercise) {
-                "squat" -> Squat(case.side, case.view)
-                "pushup" -> PushUp(case.side, case.view)
-                "pullup" -> PullUp(checkNotNull(case.bar_y), case.side)
+                "squat" -> Squat(case.side, case.view, case.variant == "pause")
+                "pushup" -> PushUp(case.side, case.view, knee = case.variant == "knee")
+                "pullup" -> PullUp(checkNotNull(case.bar_y), case.side, case.variant == "chest-to-bar")
+                "split", "lunge" -> SplitLeg(case.side, case.exercise == "split")
                 else -> error(case.exercise)
             }
             repeat(2) {

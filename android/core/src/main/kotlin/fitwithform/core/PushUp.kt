@@ -4,14 +4,16 @@ import kotlin.math.abs
 import kotlin.math.hypot
 
 class PushUp(private val side: String = "left", private val view: String = "side",
-             private val startAngle: Double = 160.0) : ExerciseAnalyzer {
+             private val startAngle: Double = 160.0, private val knee: Boolean = false,
+             private val target: Double = if (view == "side") 100.0 else 0.45) : ExerciseAnalyzer {
     private data class Top(val left: Double, val right: Double, val width: Double)
     private var top: Top? = null
     private val cycle = Cycle()
 
     init {
         require(side in listOf("left", "right") && view in listOf("front", "side"))
-        require(startAngle > 115 && startAngle <= 180)
+        require(!knee || view == "side")
+        require(startAngle > target + 15 && startAngle <= 180)
     }
 
     override fun reset() {
@@ -26,7 +28,7 @@ class PushUp(private val side: String = "left", private val view: String = "side
         val arm = frame.limb(side) ?: return cycle.update(now, null)
         val bend = arm.bend ?: return cycle.update(now, null)
         val hip = frame.point("${side}_hip")
-        val foot = frame.point("${side}_ankle")
+        val foot = frame.point(if (knee) "${side}_knee" else "${side}_ankle")
         val checks = mutableMapOf<String, Boolean>()
         if (hip != null && foot != null) {
             val dx = foot.x - arm.start.x
@@ -40,7 +42,7 @@ class PushUp(private val side: String = "left", private val view: String = "side
                 checks["hip_pike"] = shift < -0.08
             }
         }
-        return cycle.track(now, bend, 100.0, checks, startAngle)
+        return cycle.track(now, bend, target, checks, startAngle)
     }
 
     private fun front(frame: PoseFrame): RepEvent? {
@@ -63,7 +65,7 @@ class PushUp(private val side: String = "left", private val view: String = "side
         val departure = if (cycle.active) 0.08 else 0.16
         val position = when {
             maxOf(dl, dr) < departure -> Position.START
-            (dl + dr) / 2 >= 0.45 -> Position.TARGET
+            (dl + dr) / 2 >= target -> Position.TARGET
             else -> Position.BETWEEN
         }
         return cycle.update(now, position, mapOf("uneven_pushup" to (abs(dl - dr) > 0.16)))

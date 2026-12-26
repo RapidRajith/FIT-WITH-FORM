@@ -51,9 +51,11 @@
 
 ## Phase 5 — Bring over the existing prototype extras
 
-- [ ] Port knee push-ups, chest-to-bar pull-ups, pause squats, reverse lunges, and Bulgarian split squats. Add replay fixtures for each. Allow explicit total external load in kilograms and record lead leg where applicable. Rep detection reads pose data and the summary records the entered load.
-- [ ] Add configurable movement targets, experimental observed-only scoring, local workout history and analytics by exercise, view, and variant. Verify saved load and totals survive app restart. Verify score exclusion for unavailable checks and older history entries without variant or load.
-- [ ] Add opt-in Android voice feedback with an installed offline voice and visual cue fallback. Verify repeated feedback is limited and uninstall or unavailable voice produces a recoverable state.
+- [x] Port knee push-ups, chest-to-bar pull-ups, pause squats, reverse lunges, and Bulgarian split squats. Add replay fixtures for each. Allow explicit total external load in kilograms and record lead leg where applicable. Rep detection reads pose data and the summary records the entered load.
+- [x] Add configurable movement targets, experimental observed-only scoring, local workout history and analytics by exercise, view, and variant. Verify saved load and totals survive app restart. Verify score exclusion for unavailable checks and older history entries without variant or load.
+- [x] Add opt-in Android voice feedback with an installed offline voice and visual cue fallback. Verify repeated feedback is limited and uninstall or unavailable voice produces a recoverable state.
+
+Verified on the API 35 Pixel 8 emulator using synthetic pose input. History retained load, target, lead leg and counts after restart. Android confirmed local speech completion and visual fallback with the engine disabled. Physical movement accuracy and audible voice quality remain device checks.
 
 ## Phase 6 — Device validation and measured optimization
 

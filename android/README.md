@@ -17,7 +17,27 @@ Select squats or push-ups with a side or front view, or pull-ups with a front vi
 
 The demo passes synthetic landmarks through the same analyzers as the camera. Each uninterrupted demo includes one unflagged rep, one flagged rep, one incomplete attempt and one tracking interruption. The first two count toward completed reps. Unclear attempts lost tracking. Unflagged means no error was detected in available checks.
 
-Pause, backgrounding and rotation cancel any unfinished attempt. Resume from the starting position. Reset clears totals and restarts the demo or camera. Finish freezes the counts and shows a summary. New workout returns to setup. The [plan](../docs/superpowers/plans/2026-12-19-fit-with-form-android.md) covers history, variants and scoring in Phase 5.
+Pause, backgrounding and rotation cancel any unfinished attempt. Resume from the starting position. Reset clears totals and restarts the demo or camera. Finish freezes the counts and shows a summary. New workout returns to setup.
+
+## Variations and targets
+
+| Movement | Setup | Default target |
+| --- | --- | --- |
+| Pause squat | Front or side, hold the bottom for one second | 30% hip drop or 105° knee |
+| Knee push-up | Side, knees visible as the support point | 100° elbow |
+| Chest-to-bar pull-up | Front, tap the bar, shoulder height estimates clearance | 105° elbow |
+| Reverse lunge | Side, select the leg remaining forward | 110° knee |
+| Bulgarian split squat | Side, rear ankle elevated behind the lead foot | 105° knee |
+
+Enter a target angle from 45 to 140 degrees or a front-view drop from 20 to 70 percent. Leave the field empty to use the displayed default. Demo outcomes can change with custom targets. Enter the combined external weight in kilograms, including both dumbbells. Load is optional and does not affect rep detection.
+
+## History, scoring and voice
+
+Finish a session with at least one attempt to save a local summary. History separates camera workouts from demos. Sessions include totals, tracked duration, form checks that failed, target, optional load and lead leg for unilateral exercises. No image or landmark data is stored. Clearing app data or uninstalling removes history.
+
+Each scored rep earns the percentage of its available checks that passed. Incomplete attempts, tracking interruptions and completed reps without observed checks are excluded. Analytics weight scores by the number of scored reps within each exercise, view and variation. This experimental score does not measure detection accuracy.
+
+Enable offline voice feedback before starting a session. Install an offline English voice in the device's text-to-speech settings if unavailable, then pause and resume to reconnect. Written feedback stays visible. Spoken corrections are spaced at least 2.5 seconds apart, or six seconds for consecutive identical cues.
 
 ## Offline camera check
 

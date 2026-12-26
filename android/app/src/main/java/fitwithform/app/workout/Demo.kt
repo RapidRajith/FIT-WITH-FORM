@@ -11,9 +11,14 @@ object Demo {
     const val STEP = 150L
     private val motion = listOf(0.0, 0.0, 0.45, 0.72, 1.0, 1.0, 0.65, 0.4, 0.0, 0.0)
     val size = motion.size * 4
+    private val pauseMotion = motion.take(5) + List(7) { 1.0 } + motion.drop(5)
+    fun length(vm: WorkoutViewModel) = sequence(vm).size * 4
+    private fun sequence(vm: WorkoutViewModel) =
+        if (vm.exercise == Exercise.SQUAT && vm.alternate) pauseMotion else motion
 
     fun frame(vm: WorkoutViewModel): PoseFrame {
         val index = vm.demoIndex
+        val motion = sequence(vm)
         val attempt = index / motion.size
         val phase = index % motion.size
         val depth = motion[phase] * if (attempt == 2) 0.48 else 1.0
@@ -28,6 +33,21 @@ object Demo {
             if (!vm.front && side != vm.side) continue
             val angle = Math.toRadians(95 * depth)
             when (vm.exercise) {
+                Exercise.LUNGE, Exercise.SPLIT -> {
+                    val elevated = vm.exercise == Exercise.SPLIT
+                    val rear = if (side == "left") "right" else "left"
+                    val hx = 260 - 100 * sin(angle)
+                    val hy = 300 - 100 * cos(angle)
+                    point("${side}_hip", hx, hy)
+                    point("${side}_knee", 260.0, 300.0)
+                    point("${side}_ankle", 260.0, 400.0)
+                    point("${side}_heel", 250.0, 410.0)
+                    point("${side}_foot_index", 295.0, 410.0)
+                    point("${side}_shoulder", hx + if (flagged) 145 * depth else 0.0, hy - 95)
+                    point("${rear}_hip", hx - 10, hy)
+                    point("${rear}_knee", hx - 35, hy + 75)
+                    point("${rear}_ankle", if (elevated) 65.0 else 260 - 180 * depth, if (elevated) 345.0 else 400.0)
+                }
                 Exercise.SQUAT -> {
                     val hx = if (vm.front) x else 235 - 100 * sin(angle)
                     val hy = if (vm.front) 190 + 118 * depth else 300 - 100 * cos(angle)

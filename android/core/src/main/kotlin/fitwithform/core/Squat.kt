@@ -4,11 +4,12 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
 
-class Squat(private val side: String = "left", private val view: String = "side") : ExerciseAnalyzer {
+class Squat(private val side: String = "left", private val view: String = "side",
+            pause: Boolean = false, private val target: Double = if (view == "side") 105.0 else 0.30) : ExerciseAnalyzer {
     private data class Sample(val time: Long, val left: Limb, val right: Limb)
     private data class Stance(val height: Double, val span: Double, val thigh: Double,
                               val leftOffset: Double, val rightOffset: Double)
-    private val cycle = Cycle()
+    private val cycle = Cycle(if (pause) 1000L else 0L)
     private val samples = ArrayDeque<Sample>()
     private var stance: Stance? = null
     var stanceLabel = "calibrating"
@@ -37,7 +38,7 @@ class Squat(private val side: String = "left", private val view: String = "side"
         val bend = leg.bend ?: return cycle.update(now, null)
         val (hip, knee, ankle) = leg
         val checks = mutableMapOf<String, Boolean>()
-        if (bend <= 105) checks["insufficient_depth"] = hip.y < knee.y
+        if (bend <= target) checks["insufficient_depth"] = hip.y < knee.y
         frame.point("${side}_shoulder")?.let {
             if (it.x != hip.x || it.y != hip.y) {
                 val lean = Math.toDegrees(atan2(abs(it.x - hip.x), hip.y - it.y))
@@ -50,7 +51,7 @@ class Squat(private val side: String = "left", private val view: String = "side"
             val shin = hypot(knee.x - ankle.x, knee.y - ankle.y)
             checks["heel_lift"] = toe.y - heel.y > 0.2 * shin
         }
-        return cycle.track(now, bend, 105.0, checks)
+        return cycle.track(now, bend, target, checks)
     }
 
     private fun smooth(select: (Sample) -> Limb): Limb {
@@ -111,7 +112,7 @@ class Squat(private val side: String = "left", private val view: String = "side"
             return cycle.update(now, Position.START)
         }
         val limit = if (drop >= 0.50) base.thigh / 3 else base.thigh / 4
-        val depth = drop >= 0.30 && thigh <= limit
+        val depth = drop >= target && thigh <= limit + maxOf(0.0, 0.30 - target) * base.height
         val checks = mutableMapOf<String, Boolean>()
         if (span / base.span in 0.5..1.6) {
             val tolerance = maxOf(0.12 * base.span, 0.04 * base.height)

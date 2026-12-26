@@ -41,4 +41,5 @@ dependencies {
     implementation("androidx.camera:camera-view:$camera")
     implementation("com.google.mediapipe:tasks-vision:0.10.21")
     testImplementation(kotlin("test-junit"))
+    testImplementation("org.json:json:20240303")
 }

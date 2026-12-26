@@ -19,11 +19,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.camera.view.PreviewView
 import androidx.core.view.ViewCompat
+import androidx.core.widget.doAfterTextChanged
 import androidx.core.view.WindowInsetsCompat
 import fitwithform.app.camera.*
 
 class WorkoutActivity : ComponentActivity() {
     private val vm by viewModels<WorkoutViewModel>()
+    private val history by lazy { History(this) }
+    private var speech: OfflineVoice? = null
+    private var spoken = 0
     private lateinit var root: LinearLayout
     private lateinit var preview: PreviewView
     private lateinit var skeleton: SkeletonOverlay
@@ -91,6 +95,11 @@ class WorkoutActivity : ComponentActivity() {
         setContentView(root)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (vm.history) {
+                    vm.history = false
+                    screen()
+                    return
+                }
                 when (vm.stage) {
                     Stage.SETUP -> return finish()
                     Stage.FINISHED -> vm.setup()
@@ -107,6 +116,7 @@ class WorkoutActivity : ComponentActivity() {
         stopInput()
         numbers.clear()
         root.removeAllViews()
+        if (vm.history) return historyPage()
         when (vm.stage) {
             Stage.SETUP -> setup()
             Stage.FINISHED -> summary()
@@ -124,6 +134,11 @@ class WorkoutActivity : ComponentActivity() {
     }
 
     private fun guidance() = when {
+        vm.exercise == Exercise.LUNGE -> "Keep your ${vm.side} foot planted. Step back with the other leg, then return to standing."
+        vm.exercise == Exercise.SPLIT -> "Keep your ${vm.side} foot forward and rear foot elevated. Keep both feet visible."
+        vm.alternate && vm.exercise == Exercise.SQUAT -> "Start standing. Hold the bottom position for one second before rising."
+        vm.alternate && vm.exercise == Exercise.PUSH -> "Show your ${vm.side} side. Keep your knees supported and visible."
+        vm.alternate && vm.exercise == Exercise.PULL -> "Tap the bar, then start from a hang. Shoulder height estimates chest clearance."
         vm.exercise == Exercise.PULL -> "Face the camera. Keep the bar and arms visible. Tap the bar in the preview, then start from a hang."
         vm.front && vm.exercise == Exercise.SQUAT -> "Face the camera. Stand upright with both feet and knees visible."
         vm.front -> "Place the camera in front of your head. Start with both arms straight."
@@ -134,7 +149,7 @@ class WorkoutActivity : ComponentActivity() {
     private fun setup() {
         val page = page()
         fun heading(value: String) {
-            page.gap(24)
+            page.gap(12)
             page.addView(label(value, 14, muted, true))
             page.gap(9)
         }
@@ -142,17 +157,34 @@ class WorkoutActivity : ComponentActivity() {
             vm.select(type, front, side)
             screen()
         }
-        page.addView(label("Start a workout", 31, bold = true))
+        page.addView(row(label("Workout", 27, bold = true), button("History") {
+            vm.historyDemo = false
+            vm.history = true
+            screen()
+        }))
         heading("Exercise")
-        page.addView(row(*Exercise.entries.map { type ->
-            button(type.title, type == vm.exercise) { select(type) }
-        }.toTypedArray()))
+        Exercise.entries.chunked(3).forEach { group ->
+            page.addView(row(*group.map { type ->
+                button(type.title, type == vm.exercise) { select(type) }
+            }.toTypedArray()))
+            page.gap(6)
+        }
+        vm.exercise.variation?.let { name ->
+            heading("Variation")
+            page.addView(row(button("Standard", !vm.alternate) {
+                vm.select(vm.exercise, vm.front, vm.side, false); screen()
+            }, button(name, vm.alternate) {
+                vm.select(vm.exercise, vm.front, vm.side, true); screen()
+            }))
+        }
         heading("Camera angle")
         if (vm.exercise == Exercise.PULL) page.addView(label("Front view required", 17))
+        else if (vm.exercise.unilateral || vm.exercise == Exercise.PUSH && vm.alternate)
+            page.addView(label("Side view required", 17))
         else page.addView(row(button("Front", vm.front) { select(front = true) },
                               button("Side", !vm.front) { select(front = false) }))
         if (!vm.front || vm.exercise == Exercise.PULL) {
-            heading(if (vm.front) "Arm to track" else "Side facing camera")
+            heading(if (vm.exercise.unilateral) "Lead leg" else if (vm.front) "Arm to track" else "Side facing camera")
             page.addView(row(button("Left", vm.side == "left") { select(side = "left") },
                              button("Right", vm.side == "right") { select(side = "right") }))
         }
@@ -161,10 +193,36 @@ class WorkoutActivity : ComponentActivity() {
             background = box(panel)
             setPadding(dp(18), dp(18), dp(18), dp(18))
         })
-        page.gap(28)
-        page.addView(button("Start camera workout", true) { vm.start(false); screen() })
-        page.gap(10)
-        page.addView(button("Run demo") { vm.start(true); screen() })
+        page.gap(12)
+        fun field(title: String, value: String, hint: String, change: (String) -> Unit) = column().apply {
+            addView(label(title, 13, muted, true))
+            addView(EditText(this@WorkoutActivity).apply {
+                inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+                setTextColor(Color.WHITE)
+                setHintTextColor(muted)
+                setText(value)
+                this.hint = hint
+                backgroundTintList = android.content.res.ColorStateList.valueOf(mint)
+                doAfterTextChanged { change(it.toString()) }
+            })
+        }
+        page.addView(row(field("Total load (kg)", vm.loadText, "Optional") { vm.loadText = it },
+            field(if (vm.dropTarget) "Target drop (%)" else "Target angle (°)",
+                vm.targetText, "Default ${vm.defaultTarget}") { vm.targetText = it }))
+        page.addView(Switch(this).apply {
+            text = "Offline voice feedback"
+            setTextColor(Color.WHITE)
+            isChecked = vm.voice
+            minHeight = dp(48)
+            setOnCheckedChangeListener { _, value -> vm.voice = value }
+        })
+        fun begin(demo: Boolean) {
+            val error = vm.invalidInput()
+            if (error != null) return Toast.makeText(this, error, Toast.LENGTH_LONG).show()
+            vm.start(demo)
+            screen()
+        }
+        page.addView(row(button("Start camera", true) { begin(false) }, button("Run demo") { begin(true) }))
         page.gap(10)
         page.addView(label("Demo uses simulated movements. No camera needed.", 13, muted))
     }
@@ -195,7 +253,59 @@ class WorkoutActivity : ComponentActivity() {
         }
     }
 
+    private fun errorText(errors: Map<String, Int>) = errors.entries.joinToString("  •  ") {
+        it.key.replace('_', ' ') + " ×" + it.value
+    }
+
+    private fun historyPage() {
+        val page = page()
+        page.addView(row(label("History", 26, bold = true), button("Back") { vm.history = false; screen() }))
+        page.gap(12)
+        page.addView(row(button("Workouts", !vm.historyDemo) { vm.historyDemo = false; screen() },
+            button("Demos", vm.historyDemo) { vm.historyDemo = true; screen() }))
+        val records = history.read(vm.historyDemo)
+        page.gap(18)
+        if (records.isEmpty()) {
+            page.addView(label("No sessions here yet. Finish a set to save your results.", 16, muted))
+            return
+        }
+        fun card(title: String, body: String) {
+            page.gap(10)
+            page.addView(column().apply {
+                background = box(panel)
+                setPadding(dp(14), dp(14), dp(14), dp(14))
+                addView(label(title, 15, mint, true))
+                gap(6)
+                addView(label(body, 14))
+            })
+        }
+        page.addView(label("By exercise and variation", 19, bold = true))
+        records.groupBy { it.group }.forEach { (name, group) ->
+            val mistakes = mutableMapOf<String, Int>()
+            group.forEach { record ->
+                record.errors.forEach { (k, v) -> mistakes[k] = (mistakes[k] ?: 0) + v }
+            }
+            val sessions = if (group.size == 1) "1 session" else "${group.size} sessions"
+            card(name, "$sessions  •  ${group.sumOf { it.totals.completed }} reps  •  " +
+                "${group.sumOf { it.duration } / 1000}s\n${group.sumOf { it.totals.flagged }} flagged  •  " +
+                "${group.sumOf { it.totals.incomplete }} incomplete  •  ${group.sumOf { it.totals.unknown }} unclear\n" +
+                "Observed score ${weightedScore(group).displayScore()}" +
+                if (mistakes.isEmpty()) "" else "\n" + errorText(mistakes))
+        }
+        page.gap(20)
+        page.addView(label("Recent sessions", 19, bold = true))
+        val date = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
+        for (record in records) {
+            val t = record.totals
+            card(record.group, date.format(java.util.Date(record.date)) +
+                (record.load?.let { "  •  $it kg" } ?: "") + (record.lead?.let { "  •  $it lead" } ?: "") +
+                "\n${t.completed} reps  •  ${t.flagged} flagged  •  ${t.incomplete} incomplete  •  ${t.unknown} unclear" +
+                "\nScore ${record.score.displayScore()}" + if (record.target.isEmpty()) "" else "  •  Target ${record.target}")
+        }
+    }
+
     private fun summary() {
+        history.save(vm)
         val page = page()
         page.addView(label(if (vm.demo) "Demo summary" else "Workout summary", 30, bold = true))
         page.gap(12)
@@ -207,12 +317,22 @@ class WorkoutActivity : ComponentActivity() {
         page.addView(counters())
         updateCounts()
         page.gap(16)
+        page.addView(label("Observed score  ${vm.score.average.displayScore()}  •  ${vm.score.count} scored", 16, mint))
+        page.addView(label("Experimental. Only observed checks on completed reps count.", 13, muted))
+        page.gap(12)
+        page.addView(label("Target ${vm.target}${if (vm.dropTarget) "%" else "°"}" +
+            (vm.load?.let { "   •   $it kg total" } ?: "") +
+            (if (vm.exercise.unilateral) "   •   ${vm.side} lead" else ""), 15))
+        if (vm.errors.isNotEmpty()) page.addView(label(errorText(vm.errors), 15, muted))
+        page.gap(16)
         page.addView(label("Unclear attempts lost tracking. Unflagged reps had no detected errors in the available checks.", 15, muted))
         page.gap(32)
         page.addView(button("New workout", true) { vm.setup(); screen() })
+        page.gap(8)
+        page.addView(button("History") { vm.historyDemo = vm.demo; vm.history = true; screen() })
     }
 
-    private fun description() = vm.exercise.title + "  /  " +
+    private fun description() = (if (vm.alternate) vm.variant + " " else "") + vm.exercise.title + "  /  " +
         (if (vm.front) "Front" else "Side") +
         (if (!vm.front || vm.exercise == Exercise.PULL) " • ${vm.side}" else "")
 
@@ -257,6 +377,12 @@ class WorkoutActivity : ComponentActivity() {
             setPadding(0, dp(6), 0, dp(6))
         }
         controls.addView(status)
+        if (vm.voice) {
+            val voiceStatus = label("", 13, muted)
+            controls.addView(voiceStatus)
+            spoken = vm.voiceEvent
+            if (vm.stage == Stage.ACTIVE) speech = OfflineVoice(this) { voiceStatus.text = it }
+        }
         action = button("") {}.apply { visibility = View.GONE }
         controls.addView(action)
         toggle = button(if (vm.stage == Stage.PAUSED) "Resume" else "Pause") {
@@ -296,6 +422,10 @@ class WorkoutActivity : ComponentActivity() {
 
     private fun updateStatus() {
         updateCounts()
+        if (spoken != vm.voiceEvent) {
+            speech?.speak(vm.cue)
+            spoken = vm.voiceEvent
+        }
         val message = when {
             vm.needsBar -> "Tap the pull-up bar to calibrate."
             !vm.tracking && vm.exercise == Exercise.PULL && !vm.demo ->
@@ -310,7 +440,12 @@ class WorkoutActivity : ComponentActivity() {
     private val playback = object : Runnable {
         override fun run() {
             if (!visible || !vm.demo || vm.stage != Stage.ACTIVE) return
-            if (vm.demoIndex >= Demo.size) {
+            if (speech?.initializing == true) {
+                status.text = "Preparing demo…"
+                root.postDelayed(this, Demo.STEP)
+                return
+            }
+            if (vm.demoIndex >= Demo.length(vm)) {
                 status.text = "Demo complete. Finish to review or reset to replay."
                 toggle.isEnabled = false
                 toggle.alpha = 0.45f
@@ -351,6 +486,8 @@ class WorkoutActivity : ComponentActivity() {
     }
 
     private fun stopInput() {
+        speech?.close()
+        speech = null
         root.removeCallbacks(playback)
         camera?.close()
         camera = null

@@ -7,6 +7,8 @@ from posefit.core import Point, Pose
 from posefit.pullup import Pullup
 from posefit.pushup import Pushup
 from posefit.squat import Squat
+from posefit.lunge import Lunge
+from posefit.split_squat import BulgarianSplitSquat
 
 
 class ReplayTests(unittest.TestCase):
@@ -16,11 +18,14 @@ class ReplayTests(unittest.TestCase):
         self.assertTrue(cases)
         for case in cases:
             with self.subTest(case=case["name"]):
+                variant = case.get("variant", "standard")
                 if case["exercise"] == "pullup":
-                    analyzer = Pullup(case["bar_y"], case["side"])
+                    analyzer = Pullup(case["bar_y"], case["side"], variant=variant)
+                elif case["exercise"] in ("lunge", "split"):
+                    analyzer = (Lunge if case["exercise"] == "lunge" else BulgarianSplitSquat)(case["side"])
                 else:
                     factory = {"squat": Squat, "pushup": Pushup}[case["exercise"]]
-                    analyzer = factory(case["side"], view=case["view"])
+                    analyzer = factory(case["side"], view=case["view"], variant=variant)
                 for _ in range(2):
                     actual = []
                     for frame in case["frames"]:

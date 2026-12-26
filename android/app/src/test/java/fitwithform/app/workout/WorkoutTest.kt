@@ -1,8 +1,43 @@
 package fitwithform.app.workout
 
 import kotlin.test.*
+import fitwithform.core.Point
+import fitwithform.core.PoseFrame
+import kotlin.math.cos
+import kotlin.math.sin
 
 class WorkoutTest {
+    @Test fun sidePushUpsCountProjectedExtensionButRejectShallowReps() {
+        for (side in listOf("left", "right")) {
+            val vm = WorkoutViewModel()
+            vm.select(Exercise.PUSH, false, side)
+            vm.start(false)
+            var time = 0L
+            fun observe(degrees: Int) {
+                val radians = Math.toRadians(degrees.toDouble())
+                vm.accept(vm.generation, PoseFrame(time, mapOf(
+                    "${side}_shoulder" to Point(0.0, 1.0, 1.0),
+                    "${side}_elbow" to Point(0.0, 0.0, 1.0),
+                    "${side}_wrist" to Point(sin(radians), cos(radians), 1.0)
+                )))
+                time += 150
+            }
+            listOf(148, 120, 95).forEach(::observe)
+            assertTrue(vm.pushUpHint()!!.contains("Return to 140°"))
+            listOf(119, 142, 145, 118, 112, 120, 148).forEach(::observe)
+            assertEquals(Totals(clean = 1, incomplete = 1), vm.totals)
+        }
+    }
+
+    @Test fun shallowCustomTargetKeepsSeparateReturnAngle() {
+        val vm = WorkoutViewModel()
+        vm.select(Exercise.PUSH, false, "left")
+        vm.targetText = "140"
+        assertNull(vm.invalidInput())
+        vm.start(false)
+        assertEquals(Stage.ACTIVE, vm.stage)
+    }
+
     @Test fun pausePreservesCompletedAttemptsAndResumeDoesNotDuplicate() {
         val vm = WorkoutViewModel()
         vm.start(true)

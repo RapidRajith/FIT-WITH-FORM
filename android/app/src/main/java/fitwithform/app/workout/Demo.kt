@@ -21,7 +21,11 @@ object Demo {
         val motion = sequence(vm)
         val attempt = if (vm.milestoneDemo) 0 else index / motion.size
         val phase = index % motion.size
-        val depth = motion[phase] * if (attempt == 2) 0.48 else 1.0
+        val depth = motion[phase] * when {
+            attempt != 2 -> 1.0
+            vm.exercise == Exercise.PUSH && !vm.front -> 0.65 // 118° enters the rep but misses 100°.
+            else -> 0.48
+        }
         val flagged = attempt == 1
         val points = mutableMapOf<String, Point>()
         fun point(name: String, x: Double, y: Double) {

@@ -38,6 +38,10 @@ class WorkoutActivity : ComponentActivity() {
     private lateinit var repOverlay: RepOverlay
     private val numbers = mutableListOf<TextView>()
     private var camera: CameraPoseSource? = null
+    private val cameraPrefs by lazy { getSharedPreferences("camera", MODE_PRIVATE) }
+    private var preferredLens: Lens = Lens.REAR
+    private lateinit var flip: Button
+    private lateinit var workoutHeading: TextView
     private var geometry: Geometry? = null
     private var visible = false
     private val mint = Color.rgb(76, 235, 181)
@@ -87,6 +91,7 @@ class WorkoutActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (cameraPrefs.getBoolean("use_front", false)) preferredLens = Lens.FRONT
         root = column().apply { setBackgroundColor(ink) }
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
@@ -341,8 +346,17 @@ class WorkoutActivity : ComponentActivity() {
     }
 
     private fun description() = (if (vm.alternate) vm.variant + " " else "") + vm.exercise.title + "  /  " +
-        (if (vm.front) "Front" else "Side") +
+        (if (vm.front) "Front view" else "Side view") +
         (if (!vm.front || vm.exercise == Exercise.PULL) " • ${vm.side}" else "")
+
+    private fun workoutTitle(): String {
+        val source = when {
+            vm.demo -> "DEMO"
+            preferredLens == Lens.REAR -> "Rear camera"
+            else -> "Front camera"
+        }
+        return "$source   /   " + description()
+    }
 
     private fun workout() {
         val wide = resources.configuration.screenWidthDp > resources.configuration.screenHeightDp
@@ -361,6 +375,21 @@ class WorkoutActivity : ComponentActivity() {
             addView(preview, -1, -1)
             addView(skeleton, -1, -1)
             addView(repOverlay, -1, -1)
+            if (!vm.demo) {
+                flip = button("Flip ↻") {
+                    preferredLens = preferredLens.opposite()
+                    vm.freshInput()
+                    screen()
+                }.apply {
+                    visibility = View.GONE
+                    background = box(Color.argb(210, 11, 21, 28))
+                    setTextColor(mint)
+                }
+                addView(flip, FrameLayout.LayoutParams(dp(72), dp(48), Gravity.TOP or Gravity.END).apply {
+                    topMargin = dp(14)
+                    marginEnd = dp(14)
+                })
+            }
         }
         val controls = column()
         if (wide) {
@@ -373,7 +402,8 @@ class WorkoutActivity : ComponentActivity() {
         }
         controls.gap(10)
         val heading = LinearLayout(this)
-        heading.addView(label((if (vm.demo) "DEMO" else "CAMERA") + "   /   " + description(), 14, mint, true),
+        workoutHeading = label(workoutTitle(), 14, mint, true)
+        heading.addView(workoutHeading,
             LinearLayout.LayoutParams(0, -2, 1f))
         liveTotal = label("", 17, bold = true)
         heading.addView(liveTotal)
@@ -436,8 +466,10 @@ class WorkoutActivity : ComponentActivity() {
             speech?.speak(vm.cue)
             spoken = vm.voiceEvent
         }
+        val pushHint = vm.pushUpHint()
         val message = when {
             vm.needsBar -> "Tap the pull-up bar to calibrate."
+            pushHint != null -> pushHint
             !vm.tracking && vm.exercise == Exercise.PULL && !vm.demo ->
                 "Bar marked. Face the camera with your arms and face visible."
             !vm.tracking -> "Tracking lost. " + guidance()
@@ -496,6 +528,7 @@ class WorkoutActivity : ComponentActivity() {
     }
 
     private fun stopInput() {
+        if (::flip.isInitialized) flip.visibility = View.GONE
         speech?.close()
         speech = null
         root.removeCallbacks(playback)
@@ -522,8 +555,18 @@ class WorkoutActivity : ComponentActivity() {
             }
             return
         }
-        status.text = "Starting offline tracking…"
-        val source = CameraPoseSource(this, preview, { vm.generation }, { token, result ->
+        // A longer cue can resize the preview. Keep it during the rebind so
+        // changing back to a short loading message doesn't trigger another resize.
+        if (status.text.isEmpty()) status.text = "Starting offline tracking…"
+        val source = CameraPoseSource(this, preview, preferredLens, { active, canFlip ->
+            preferredLens = active
+            workoutHeading.text = workoutTitle()
+            if (canFlip) {
+                cameraPrefs.edit().putBoolean("use_front", active == Lens.FRONT).apply()
+                flip.contentDescription = if (active == Lens.REAR) "Flip to front camera" else "Flip to rear camera"
+                flip.visibility = View.VISIBLE
+            }
+        }, { vm.generation }, { token, result ->
             if (geometry != null && result.geometry != geometry) {
                 vm.freshInput()
             }

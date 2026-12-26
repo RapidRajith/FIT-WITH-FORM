@@ -19,6 +19,19 @@ import java.util.concurrent.Executors
 
 internal data class Detection(val geometry: Geometry, val pose: PoseFrame)
 
+internal enum class Lens {
+    REAR, FRONT;
+
+    fun opposite() = if (this == REAR) FRONT else REAR
+
+    fun available(rear: Boolean, front: Boolean): Lens = when {
+        rear && front -> this
+        rear -> REAR
+        front -> FRONT
+        else -> error("No camera available")
+    }
+}
+
 private fun Matrix.sensorMap(): SensorMap? {
     val m = FloatArray(9)
     getValues(m)
@@ -29,6 +42,8 @@ private fun Matrix.sensorMap(): SensorMap? {
 internal class CameraPoseSource(
     private val owner: LifecycleOwner,
     private val preview: PreviewView,
+    private val preferred: Lens,
+    private val onBound: (Lens, Boolean) -> Unit,
     private val generation: () -> Long,
     private val publish: (Long, Detection) -> Unit,
     private val failure: (Problem) -> Unit
@@ -53,7 +68,10 @@ internal class CameraPoseSource(
 
     private fun bind(camera: ProcessCameraProvider) {
         provider = camera
-        val front = camera.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA)
+        val hasRear = camera.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)
+        val hasFront = camera.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA)
+        val selected = preferred.available(hasRear, hasFront)
+        val front = selected == Lens.FRONT
         val lens = if (front) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
         val rotation = preview.display.rotation
         val surface = Preview.Builder().setTargetRotation(rotation).build()
@@ -69,6 +87,7 @@ internal class CameraPoseSource(
             .addUseCase(surface).addUseCase(frames).build()
         val bound = camera.bindToLifecycle(owner, lens, group)
         cameraInfo = bound.cameraInfo
+        onBound(selected, hasRear && hasFront)
         bound.cameraInfo.cameraState.observe(owner) { state ->
             if (!closed && state.error != null) failure(Problem.CAMERA)
         }

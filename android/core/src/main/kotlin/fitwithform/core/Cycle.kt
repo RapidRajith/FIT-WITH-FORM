@@ -34,7 +34,7 @@ internal fun List<Double>.median(): Double {
     return (values[(size - 1) / 2] + values[size / 2]) / 2
 }
 
-internal class Cycle(private val holdMs: Long = 0) {
+internal class Cycle(private val holdMs: Long = 0, private val retainDescent: Boolean = false) {
     var last: Long? = null
         private set
     var ready = false
@@ -42,7 +42,8 @@ internal class Cycle(private val holdMs: Long = 0) {
     private var departure: Long? = null
     val active get() = departure != null
     private var targetSince: Long? = null
-    private var reached = false
+    var reached = false
+        private set
     private var returning = false
     private val assessed = mutableSetOf<String>()
     private val errors = mutableSetOf<String>()
@@ -102,7 +103,9 @@ internal class Cycle(private val holdMs: Long = 0) {
         } else {
             targetSince = null
         }
-        returning = reached && position == Position.BETWEEN
+        // A pull-up can revisit the bar before the next hang. Keep evidence of
+        // the observed descent, but still require a full hang to close the rep.
+        returning = reached && (position == Position.BETWEEN || (retainDescent && returning))
         assessed.addAll(checks.keys)
         checks.forEach { (key, failed) -> if (failed) errors.add(key) }
         return null

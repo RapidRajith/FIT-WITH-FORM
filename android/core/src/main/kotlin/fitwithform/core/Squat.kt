@@ -107,7 +107,11 @@ class Squat(private val side: String = "left", private val view: String = "side"
         }
         val drop = (base.height - height) / base.height
         val departure = if (cycle.active) 0.10 else 0.16
-        if (drop < departure) {
+        // Sparse frames can miss the maximum standing height between fast reps.
+        // Only accept a near-standing return with both legs extended after depth.
+        val extended = cycle.reached && drop in 0.10..0.14 && thigh >= 0.85 * base.thigh &&
+            (left.bend ?: 0.0) >= 170 && (right.bend ?: 0.0) >= 170
+        if (drop < departure || extended) {
             if (drop < 0.05 && thigh >= 0.35 * height) calibrate(current)
             return cycle.update(now, Position.START)
         }

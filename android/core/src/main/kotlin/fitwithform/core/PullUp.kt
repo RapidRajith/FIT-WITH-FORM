@@ -5,7 +5,7 @@ import kotlin.math.abs
 class PullUp(private val barY: Double, private val side: String = "left",
              private val chest: Boolean = false, private val target: Double = 105.0) : ExerciseAnalyzer {
     private data class Sample(val time: Long, val bend: Double, val other: Double?)
-    private val cycle = Cycle()
+    private val cycle = Cycle(retainDescent = true)
     private val samples = ArrayDeque<Sample>()
     private val pending = mutableMapOf<String, Long>()
     private var peak = 0.0

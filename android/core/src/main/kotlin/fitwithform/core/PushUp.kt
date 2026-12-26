@@ -9,6 +9,19 @@ class PushUp(private val side: String = "left", private val view: String = "side
     private data class Top(val left: Double, val right: Double, val width: Double)
     private var top: Top? = null
     private val cycle = Cycle()
+    var elbowAngle: Double? = null
+        private set
+    val ready get() = cycle.ready
+    val inProgress get() = cycle.active
+    val depthReached get() = cycle.reached
+    val returnAngle get() = startAngle
+
+    companion object {
+        // Phone side views can project a straight arm as a smaller 2D angle.
+        // Preserve separation from the depth target for custom shallow reps.
+        fun sideView(side: String, knee: Boolean, target: Double) =
+            PushUp(side, startAngle = maxOf(140.0, target + 20.0), knee = knee, target = target)
+    }
 
     init {
         require(side in listOf("left", "right") && view in listOf("front", "side"))
@@ -19,14 +32,17 @@ class PushUp(private val side: String = "left", private val view: String = "side
     override fun reset() {
         cycle.reset()
         top = null
+        elbowAngle = null
     }
 
     override fun update(frame: PoseFrame): RepEvent? {
         val now = frame.timestampMs
         if (cycle.last?.let { now <= it } == true) return null
         if (view == "front") return front(frame)
+        elbowAngle = null
         val arm = frame.limb(side) ?: return cycle.update(now, null)
         val bend = arm.bend ?: return cycle.update(now, null)
+        elbowAngle = bend
         val hip = frame.point("${side}_hip")
         val foot = frame.point(if (knee) "${side}_knee" else "${side}_ankle")
         val checks = mutableMapOf<String, Boolean>()

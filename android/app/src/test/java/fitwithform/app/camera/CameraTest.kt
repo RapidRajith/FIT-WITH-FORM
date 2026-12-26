@@ -3,6 +3,17 @@ package fitwithform.app.camera
 import kotlin.test.*
 
 class CameraTest {
+    @Test fun lensSelectionRespectsPreferenceAndAvailability() {
+        for (lens in Lens.values()) {
+            assertEquals(lens, lens.available(true, true))
+            assertEquals(Lens.REAR, lens.available(true, false))
+            assertEquals(Lens.FRONT, lens.available(false, true))
+            assertFailsWith<IllegalStateException> { lens.available(false, false) }
+        }
+        assertEquals(Lens.FRONT, Lens.REAR.opposite())
+        assertEquals(Lens.REAR, Lens.FRONT.opposite())
+    }
+
     @Test fun sensorProjectionMatchesKnownJointsWithAsymmetricCrop() {
         // A sensor point at (640, 480) maps to (120, 80) in the raw buffer.
         val buffer = SensorMap(0.25, 0.0, -40.0, 0.0, 0.25, -40.0)

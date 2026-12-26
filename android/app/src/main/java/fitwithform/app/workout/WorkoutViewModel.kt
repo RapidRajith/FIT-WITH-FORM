@@ -120,10 +120,26 @@ class WorkoutViewModel : ViewModel() {
         if (stage != Stage.ACTIVE) return
         analyzer = when (exercise) {
             Exercise.SQUAT -> Squat(side, view, alternate, threshold)
-            Exercise.PUSH -> PushUp(side, view, knee = alternate, target = threshold)
+            Exercise.PUSH -> if (front) PushUp(side, view, target = threshold)
+                             else PushUp.sideView(side, alternate, threshold)
             Exercise.PULL -> if (demo) PullUp(Demo.BAR, side, alternate, threshold) else null
             Exercise.LUNGE, Exercise.SPLIT -> SplitLeg(side, exercise == Exercise.SPLIT, threshold)
         }
+    }
+
+    fun pushUpHint(): String? {
+        if (front || demo) return null
+        val push = analyzer as? PushUp ?: return null
+        val angle = push.elbowAngle?.toInt()
+            ?: return "Keep your $side shoulder, elbow and wrist visible. Check the selected side."
+        val hint = when {
+            push.depthReached -> "Return to ${push.returnAngle.toInt()}°"
+            push.inProgress -> "Depth target ${target.toInt()}°"
+            !push.ready -> "Start with arms extended"
+            cue.isNotEmpty() -> cue
+            else -> "Ready • Depth target ${target.toInt()}°"
+        }
+        return "${side.replaceFirstChar { it.uppercase() }} elbow $angle° • $hint"
     }
 
     fun calibrate(y: Double) {

@@ -21,6 +21,8 @@ Select squats or push-ups with a side or front view, or pull-ups with a front vi
 
 The demo passes synthetic landmarks through the same analyzers as the camera. Each uninterrupted demo includes one unflagged rep, one flagged rep, one incomplete attempt and one tracking interruption. The first two count toward completed reps. Unclear attempts lost tracking. Unflagged means no error was detected in available checks.
 
+For side-view push-ups, the live readout shows the selected elbow angle. With the default settings, lower to 100° or less and return to 140° or more. The return threshold accounts for camera perspective and increases for custom targets above 120°. Keep the selected shoulder, elbow and wrist visible throughout the rep.
+
 Pause, backgrounding and rotation cancel any unfinished attempt. Resume from the starting position. Reset clears totals and restarts the demo or camera. Finish freezes the counts and shows a summary. New workout returns to setup.
 
 ## Variations and targets
@@ -45,7 +47,7 @@ Enable offline voice feedback before starting a session. Install an offline Engl
 
 ## Offline camera check
 
-Open the app and allow camera access. The app prefers the front camera and falls back to the rear camera. Step back until your whole body is visible. Tap the pull-up bar to mark its height with a yellow line. Repeat calibration after rotating or resizing the preview. The app processes frames in memory and does not request internet access.
+Open the app and allow camera access. The first workout uses the rear camera when available. Tap **Flip** in the upper right of the live preview to switch cameras. The app remembers your choice across workouts and restarts. On devices with just one camera, the app uses that camera and hides Flip. Switching keeps completed reps and clears any partial movement. Return to the starting position with your whole body visible. For pull-ups, tap the bar to mark its height with a yellow line. Repeat calibration after flipping cameras, rotating or resizing the preview. The app processes frames in memory and does not request internet access.
 
 The APK includes Google's [Pose Landmarker Lite float16 v1](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) as an uncompressed asset. SHA-256 is `59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a`. CameraX 1.4.2 shares one viewport across preview and analysis. MediaPipe Tasks Vision 0.10.21 runs in VIDEO mode on the CPU. Use an ARM device or an emulator with ARM64 translation for the 64-bit build.
 

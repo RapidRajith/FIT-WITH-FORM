@@ -26,6 +26,12 @@ class WorkoutViewModel : ViewModel() {
         private set
     val variant get() = if (alternate) exercise.variation ?: "Standard" else "Standard"
     var loadText = ""
+    var goalText = ""
+    val goal get() = goalText.toIntOrNull() ?: 15
+    var milestoneDemo = false
+        private set
+    var lastFeedback = ""
+        private set
     var targetText = ""
     var voice = false
     var history = false
@@ -48,6 +54,8 @@ class WorkoutViewModel : ViewModel() {
     val target get() = targetText.replace(',', '.').toDoubleOrNull() ?: defaultTarget.toDouble()
     private val threshold get() = if (dropTarget) target / 100 else target
     fun invalidInput(): String? {
+        if (goalText.isNotBlank() && goalText.toIntOrNull()?.let { it in 1..999 } != true)
+            return "Enter a rep goal from 1 to 999."
         val kg = load
         if (loadText.isNotBlank() && (kg == null || !kg.isFinite() || kg < 0)) return "Enter a nonnegative load in kg."
         val range = if (dropTarget) 20.0..70.0 else 45.0..140.0
@@ -90,9 +98,10 @@ class WorkoutViewModel : ViewModel() {
         side = limb
     }
 
-    fun start(replay: Boolean) {
+    fun start(replay: Boolean, milestones: Boolean = false) {
         if (stage != Stage.SETUP) return
         demo = replay
+        milestoneDemo = replay && milestones
         stage = Stage.ACTIVE
         reset()
     }
@@ -103,6 +112,7 @@ class WorkoutViewModel : ViewModel() {
         tracking = false
         analyzer = null
         cue = ""
+        lastFeedback = ""
     }
 
     fun freshInput() {
@@ -173,6 +183,11 @@ class WorkoutViewModel : ViewModel() {
                 frame.point(if (side == "left") "right_ankle" else "left_ankle") != null)
         val event = analyzer?.update(frame) ?: return
         totals = totals.plus(event)
+        lastFeedback = when (event.outcome) {
+            RepOutcome.COMPLETED -> if (event.errors.isEmpty()) celebration(totals.completed) else "Check form"
+            RepOutcome.INCOMPLETE -> "Partial rep"
+            RepOutcome.UNASSESSABLE -> "Tracking lost"
+        }
         score.add(event)
         event.errors.forEach { errors[it] = (errors[it] ?: 0) + 1 }
         if (event.outcome != RepOutcome.COMPLETED || event.errors.isNotEmpty()) voiceEvent++

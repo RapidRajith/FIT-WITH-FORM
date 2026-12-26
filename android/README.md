@@ -13,6 +13,10 @@ The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Workout flow
 
+Set a rep goal from 1 to 999 (default 15). The lime border fills as you complete reps and the counter continues beyond the goal. Completed reps include flagged reps. Form warnings take priority over celebration text. The messages change at 11, 21, 31, 41, 51 and every ten completed reps after that.
+
+Choose **Preview milestones** for 35 accelerated synthetic attempts with your selected movement and target. The normal **Run demo** still shows four different outcomes. Both use the same analyzers as the camera, so a custom target can change the count.
+
 Select squats or push-ups with a side or front view, or pull-ups with a front view. For side views choose the side facing the camera. For pull-ups choose the arm to track. Follow the setup guidance and select **Start camera workout** or **Run demo**.
 
 The demo passes synthetic landmarks through the same analyzers as the camera. Each uninterrupted demo includes one unflagged rep, one flagged rep, one incomplete attempt and one tracking interruption. The first two count toward completed reps. Unclear attempts lost tracking. Unflagged means no error was detected in available checks.

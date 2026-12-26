@@ -35,6 +35,7 @@ class WorkoutActivity : ComponentActivity() {
     private lateinit var action: TextView
     private lateinit var toggle: TextView
     private lateinit var liveTotal: TextView
+    private lateinit var repOverlay: RepOverlay
     private val numbers = mutableListOf<TextView>()
     private var camera: CameraPoseSource? = null
     private var geometry: Geometry? = null
@@ -209,6 +210,9 @@ class WorkoutActivity : ComponentActivity() {
         page.addView(row(field("Total load (kg)", vm.loadText, "Optional") { vm.loadText = it },
             field(if (vm.dropTarget) "Target drop (%)" else "Target angle (°)",
                 vm.targetText, "Default ${vm.defaultTarget}") { vm.targetText = it }))
+        page.addView(field("Rep goal", vm.goalText, "Default 15") { vm.goalText = it }.apply {
+            (getChildAt(1) as EditText).inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        })
         page.addView(Switch(this).apply {
             text = "Offline voice feedback"
             setTextColor(Color.WHITE)
@@ -216,13 +220,15 @@ class WorkoutActivity : ComponentActivity() {
             minHeight = dp(48)
             setOnCheckedChangeListener { _, value -> vm.voice = value }
         })
-        fun begin(demo: Boolean) {
+        fun begin(demo: Boolean, milestones: Boolean = false) {
             val error = vm.invalidInput()
             if (error != null) return Toast.makeText(this, error, Toast.LENGTH_LONG).show()
-            vm.start(demo)
+            vm.start(demo, milestones)
             screen()
         }
         page.addView(row(button("Start camera", true) { begin(false) }, button("Run demo") { begin(true) }))
+        page.gap(8)
+        page.addView(button("Preview milestones  •  35 attempts") { begin(true, true) })
         page.gap(10)
         page.addView(label("Demo uses simulated movements. No camera needed.", 13, muted))
     }
@@ -245,6 +251,7 @@ class WorkoutActivity : ComponentActivity() {
 
     private fun updateCounts() {
         val t = vm.totals
+        if (vm.stage != Stage.FINISHED) repOverlay.display(t.completed, vm.lastFeedback)
         if (vm.stage != Stage.FINISHED && liveTotal.text != "${t.completed} reps") {
             liveTotal.text = "${t.completed} reps"
         }
@@ -312,7 +319,8 @@ class WorkoutActivity : ComponentActivity() {
         page.addView(label(description(), 17, muted))
         page.gap(26)
         page.addView(label("${vm.totals.completed} reps", 44, mint, true))
-        page.addView(label("Completed, including flagged reps", 15, muted))
+        page.addView(label("Goal ${vm.goal}  •  Completed includes flagged reps", 15, muted))
+        if (vm.totals.completed > 10) page.addView(label(celebration(vm.totals.completed), 21, mint, true))
         page.gap(18)
         page.addView(counters())
         updateCounts()
@@ -346,11 +354,13 @@ class WorkoutActivity : ComponentActivity() {
             if (vm.demo) visibility = View.INVISIBLE
         }
         skeleton = SkeletonOverlay(this)
+        repOverlay = RepOverlay(this, if (vm.alternate) vm.variant + " " + vm.exercise.title else vm.exercise.title, vm.goal)
         val surface = FrameLayout(this).apply {
             background = box(Color.rgb(16, 31, 40))
             clipToOutline = true
             addView(preview, -1, -1)
             addView(skeleton, -1, -1)
+            addView(repOverlay, -1, -1)
         }
         val controls = column()
         if (wide) {
@@ -454,16 +464,16 @@ class WorkoutActivity : ComponentActivity() {
             val frame = Demo.frame(vm)
             val width = skeleton.width
             val height = skeleton.height
-            val scale = minOf(width / 420.0, height / 530.0)
+            val scale = minOf(width / 420.0, height / 860.0)
             val points = frame.landmarks.mapValues { (_, p) ->
-                p.copy(x = width / 2 + (p.x - 200) * scale, y = height / 2 + (p.y - 250) * scale)
+                p.copy(x = width / 2 + (p.x - 200) * scale, y = height * 0.55 + (p.y - 250) * scale)
             }
             val display = Geometry(width, height, 0, false, 0, 0, width, height)
-            skeleton.show(Detection(display, frame.copy(landmarks = points)))
-            if (vm.exercise == Exercise.PULL) skeleton.demoBar(height / 2 + (Demo.BAR - 250) * scale)
+            skeleton.show(Detection(display, frame.copy(landmarks = points)), live = false)
+            if (vm.exercise == Exercise.PULL) skeleton.demoBar(height * 0.55 + (Demo.BAR - 250) * scale)
             vm.accept(vm.generation, frame)
             updateStatus()
-            root.postDelayed(this, Demo.STEP)
+            root.postDelayed(this, if (vm.milestoneDemo) 65L else Demo.STEP)
         }
     }
 

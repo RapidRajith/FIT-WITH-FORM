@@ -19,6 +19,13 @@ import java.util.concurrent.Executors
 
 internal data class Detection(val geometry: Geometry, val pose: PoseFrame)
 
+private fun Matrix.sensorMap(): SensorMap? {
+    val m = FloatArray(9)
+    getValues(m)
+    return SensorMap(m[0].toDouble(), m[1].toDouble(), m[2].toDouble(),
+        m[3].toDouble(), m[4].toDouble(), m[5].toDouble()).takeIf { it.valid }
+}
+
 internal class CameraPoseSource(
     private val owner: LifecycleOwner,
     private val preview: PreviewView,
@@ -71,7 +78,7 @@ internal class CameraPoseSource(
         try {
             val token = generation()
             val ms = proxy.imageInfo.timestamp / 1_000_000
-            val result = gate.process(ms, closed, proxy::close) {
+            val (result, buffer) = gate.process(ms, closed, proxy::close) {
                 val engine = detector ?: createDetector(context).also { detector = it }
                 val crop = proxy.cropRect
                 val geometry = Geometry(proxy.width, proxy.height, proxy.imageInfo.rotationDegrees,
@@ -81,7 +88,8 @@ internal class CameraPoseSource(
                     val matrix = Matrix().apply { postRotate(geometry.rotation.toFloat()) }
                     val upright = Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, matrix, false)
                     try {
-                        Detection(geometry, detect(engine, upright, ms))
+                        Detection(geometry, detect(engine, upright, ms)) to
+                            proxy.imageInfo.sensorToBufferTransformMatrix.sensorMap()
                     } finally {
                         if (upright !== raw) upright.recycle()
                     }
@@ -89,7 +97,12 @@ internal class CameraPoseSource(
                     raw.recycle()
                 }
             } ?: return
-            main.execute { if (!closed && token == generation()) publish(token, result) }
+            main.execute {
+                if (closed || token != generation()) return@execute
+                val view = preview.sensorToViewTransform?.sensorMap()
+                val maps = if (view != null && buffer != null) CameraMaps(buffer, view) else null
+                publish(token, result.copy(geometry = result.geometry.copy(maps = maps)))
+            }
         } catch (e: Exception) {
             report(e)
         } catch (e: LinkageError) {
@@ -134,8 +147,8 @@ internal class CameraPoseSource(
                 val points = mutableMapOf<String, Point>()
                 engine.detectForVideo(image, ms).landmarks().firstOrNull()?.forEachIndexed { i, p ->
                     if (p.x() in 0f..1f && p.y() in 0f..1f) {
-                        points[names[i]] = Point(p.x().toDouble() * (bitmap.width - 1),
-                            p.y().toDouble() * (bitmap.height - 1),
+                        points[names[i]] = Point(p.x().toDouble() * bitmap.width,
+                            p.y().toDouble() * bitmap.height,
                             minOf(p.visibility().orElse(0f), p.presence().orElse(0f)).toDouble())
                     }
                 }

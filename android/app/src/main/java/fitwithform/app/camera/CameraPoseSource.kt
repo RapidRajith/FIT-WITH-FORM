@@ -1,0 +1,146 @@
+package fitwithform.app.camera
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Matrix
+import android.util.Log
+import androidx.camera.core.*
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.LifecycleOwner
+import com.google.mediapipe.framework.image.BitmapImageBuilder
+import com.google.mediapipe.tasks.core.BaseOptions
+import com.google.mediapipe.tasks.vision.core.RunningMode
+import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker
+import fitwithform.core.Point
+import fitwithform.core.PoseFrame
+import java.util.concurrent.Executors
+
+internal data class Detection(val geometry: Geometry, val pose: PoseFrame)
+
+internal class CameraPoseSource(
+    private val owner: LifecycleOwner,
+    private val preview: PreviewView,
+    private val publish: (Detection) -> Unit,
+    private val failure: (Problem) -> Unit
+) : AutoCloseable {
+    private val context = preview.context.applicationContext
+    private val main = ContextCompat.getMainExecutor(context)
+    private val worker = Executors.newSingleThreadExecutor()
+    private val gate = FrameGate()
+    private var provider: ProcessCameraProvider? = null
+    private var analysis: ImageAnalysis? = null
+    private var stream: Preview? = null
+    private var cameraInfo: CameraInfo? = null
+    private var detector: PoseLandmarker? = null
+    @Volatile private var closed = false
+
+    fun start() {
+        val future = ProcessCameraProvider.getInstance(context)
+        future.addListener({
+            if (!closed) tryCamera(true) { bind(future.get()) }?.let(failure)
+        }, main)
+    }
+
+    private fun bind(camera: ProcessCameraProvider) {
+        provider = camera
+        val front = camera.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA)
+        val lens = if (front) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
+        val rotation = preview.display.rotation
+        val surface = Preview.Builder().setTargetRotation(rotation).build()
+        stream = surface
+        surface.setSurfaceProvider(preview.surfaceProvider)
+        val frames = ImageAnalysis.Builder().setTargetRotation(rotation)
+            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+            .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
+            .build()
+        analysis = frames
+        frames.setAnalyzer(worker) { proxy -> analyze(proxy, front) }
+        val group = UseCaseGroup.Builder().setViewPort(checkNotNull(preview.viewPort))
+            .addUseCase(surface).addUseCase(frames).build()
+        val bound = camera.bindToLifecycle(owner, lens, group)
+        cameraInfo = bound.cameraInfo
+        bound.cameraInfo.cameraState.observe(owner) { state ->
+            if (!closed && state.error != null) failure(Problem.CAMERA)
+        }
+    }
+
+    private fun analyze(proxy: ImageProxy, front: Boolean) {
+        try {
+            val ms = proxy.imageInfo.timestamp / 1_000_000
+            val result = gate.process(ms, closed, proxy::close) {
+                val engine = detector ?: createDetector(context).also { detector = it }
+                val crop = proxy.cropRect
+                val geometry = Geometry(proxy.width, proxy.height, proxy.imageInfo.rotationDegrees,
+                    front, crop.left, crop.top, crop.right, crop.bottom)
+                val raw = proxy.toBitmap()
+                try {
+                    val matrix = Matrix().apply { postRotate(geometry.rotation.toFloat()) }
+                    val upright = Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, matrix, false)
+                    try {
+                        Detection(geometry, detect(engine, upright, ms))
+                    } finally {
+                        if (upright !== raw) upright.recycle()
+                    }
+                } finally {
+                    raw.recycle()
+                }
+            } ?: return
+            main.execute { if (!closed) publish(result) }
+        } catch (e: Exception) {
+            report(e)
+        } catch (e: LinkageError) {
+            report(e)
+        }
+    }
+
+    private fun report(error: Throwable) {
+        Log.e("CameraPoseSource", "Pose processing failed", error)
+        val problem = if (detector == null) Problem.MODEL else Problem.INFERENCE
+        main.execute { if (!closed) failure(problem) }
+    }
+
+    override fun close() {
+        if (closed) return
+        closed = true
+        cameraInfo?.cameraState?.removeObservers(owner)
+        analysis?.clearAnalyzer()
+        provider?.unbind(*listOfNotNull(stream, analysis).toTypedArray())
+        worker.execute { detector?.close() }
+        worker.shutdown()
+    }
+
+    companion object {
+        private val names = ("nose left_eye_inner left_eye left_eye_outer right_eye_inner " +
+            "right_eye right_eye_outer left_ear right_ear left_mouth right_mouth " +
+            "left_shoulder right_shoulder left_elbow right_elbow left_wrist right_wrist " +
+            "left_pinky right_pinky left_index right_index left_thumb right_thumb " +
+            "left_hip right_hip left_knee right_knee left_ankle right_ankle left_heel " +
+            "right_heel left_foot_index right_foot_index").split(" ")
+
+        private fun createDetector(context: Context): PoseLandmarker {
+            val base = BaseOptions.builder().setModelAssetPath("pose_landmarker_lite.task").build()
+            val options = PoseLandmarker.PoseLandmarkerOptions.builder().setBaseOptions(base)
+                .setRunningMode(RunningMode.VIDEO).setNumPoses(1).build()
+            return PoseLandmarker.createFromOptions(context, options)
+        }
+
+        private fun detect(engine: PoseLandmarker, bitmap: Bitmap, ms: Long): PoseFrame {
+            val image = BitmapImageBuilder(bitmap).build()
+            try {
+                val points = mutableMapOf<String, Point>()
+                engine.detectForVideo(image, ms).landmarks().firstOrNull()?.forEachIndexed { i, p ->
+                    if (p.x() in 0f..1f && p.y() in 0f..1f) {
+                        points[names[i]] = Point(p.x().toDouble() * (bitmap.width - 1),
+                            p.y().toDouble() * (bitmap.height - 1),
+                            minOf(p.visibility().orElse(0f), p.presence().orElse(0f)).toDouble())
+                    }
+                }
+                return PoseFrame(ms, points)
+            } finally {
+                image.close()
+            }
+        }
+    }
+}

@@ -36,9 +36,11 @@
 
 ## Phase 3 — Offline Android camera and overlay
 
-- [ ] Add `CameraPoseSource.kt`, `PreviewTransform.kt`, and `SkeletonOverlay.kt` in the app's camera package. Bind CameraX Preview and ImageAnalysis to the lifecycle. Use latest-frame backpressure and one analysis executor. Start with MediaPipe VIDEO mode, publish ordered frames, and close every image proxy on success, error, and cancellation. Record the bundled Lite model version and source.
-- [ ] Convert normalized results to upright, unmirrored image pixels for analysis. Apply preview scale, crop, rotation and display mirroring only in the view transform. Use its inverse to convert a tap on the pull-up bar to the analyzer's pixel coordinates. Recalibrate when the camera geometry changes.
-- [ ] Verify matrix round trips with rotated and mirrored fixtures. Mock detector, camera, and permission failures to verify a useful UI state and resource cleanup. Verify the APK contains the asset and can load it locally. Complete the real preview and offline smoke test later when device testing resumes.
+- [x] Add `CameraPoseSource.kt`, `PreviewTransform.kt`, and `SkeletonOverlay.kt` in the app's camera package. Bind CameraX Preview and ImageAnalysis to the lifecycle. Use latest-frame backpressure and one analysis executor. Start with MediaPipe VIDEO mode, publish ordered frames, and close every image proxy on success, error, and cancellation. Record the bundled Lite model version and source.
+- [x] Convert normalized results to upright, unmirrored image pixels for analysis. Apply preview scale, crop, rotation and display mirroring only in the view transform. Use its inverse to convert a tap on the pull-up bar to the analyzer's pixel coordinates. Recalibrate when the camera geometry changes.
+- [x] Verify matrix round trips with rotated and mirrored fixtures. Mock detector, camera, and permission failures to verify a useful UI state and resource cleanup. Verify the APK contains the asset and can load it locally. Complete the real preview and offline smoke test later when device testing resumes.
+
+- [ ] Physical device follow-up — verify overlay alignment, rotation and tap calibration with a person in frame. The API 35 emulator passed the offline camera and model startup check.
 
 ## Phase 4 — Android workout flow
 

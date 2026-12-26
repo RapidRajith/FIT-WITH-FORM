@@ -1,5 +1,6 @@
 __pycache__/
 .venv/
 *.task
+!android/app/src/main/assets/pose_landmarker_lite.task
 /sampleTestCase/
 /recordings/

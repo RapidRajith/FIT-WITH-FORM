@@ -32,6 +32,11 @@ internal class SkeletonOverlay(context: Context) : View(context) {
         invalidate()
     }
 
+    fun demoBar(y: Double) {
+        barY = y
+        invalidate()
+    }
+
     override fun onDraw(canvas: Canvas) {
         val current = frame ?: return
         val transform = PreviewTransform(current.geometry, width, height)

@@ -9,9 +9,15 @@ cd android
 .\gradlew.bat :core:test :app:assembleDebug
 ```
 
-The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. The app module contains the launcher activity. The core module defines the Kotlin pose, repetition event, and analyzer contracts used by the upcoming replay and camera work.
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
-The Kotlin core analyzes standard side and front squats, side and front push-ups, and front pull-ups with a calibrated bar height. The launcher runs the camera check. Exercise selection, workout controls, counts and feedback are next in the [implementation plan](../docs/superpowers/plans/2026-12-19-fit-with-form-android.md).
+## Workout flow
+
+Select squats or push-ups with a side or front view, or pull-ups with a front view. For side views choose the side facing the camera. For pull-ups choose the arm to track. Follow the setup guidance and select **Start camera workout** or **Run demo**.
+
+The demo passes synthetic landmarks through the same analyzers as the camera. Each uninterrupted demo includes one unflagged rep, one flagged rep, one incomplete attempt and one tracking interruption. The first two count toward completed reps. Unclear attempts lost tracking. Unflagged means no error was detected in available checks.
+
+Pause, backgrounding and rotation cancel any unfinished attempt. Resume from the starting position. Reset clears totals and restarts the demo or camera. Finish freezes the counts and shows a summary. New workout returns to setup. The [plan](../docs/superpowers/plans/2026-12-19-fit-with-form-android.md) covers history, variants and scoring in Phase 5.
 
 ## Offline camera check
 

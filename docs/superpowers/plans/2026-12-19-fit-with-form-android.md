@@ -44,10 +44,10 @@
 
 ## Phase 4 — Android workout flow
 
-- [ ] Add `WorkoutViewModel.kt` and `WorkoutActivity.kt` in the app's workout package. Wire manual exercise and view selection, permission flow, camera positioning guidance, tracking status, pull-up bar calibration, overlay, and corrective cues.
-- [ ] Expose pause, resume, reset, and finish. Discard in-flight results that belong to an old session or prior reset. Pause cancels an unfinished attempt and resume requires a fresh start position. Reset clears totals and analyzer state. Finish shows one workout summary.
-- [ ] Test the full flow with fake pose input. Denied permission must offer recovery. Rotation or backgrounding must avoid duplicate analyzers and double counting. Overlay and summary must report the same completed, flagged, incomplete, and unassessable totals.
-- [ ] Verify `.\gradlew.bat :core:test :app:testDebugUnitTest :app:assembleDebug`. A user can select and complete all three MVP exercises in a replay-backed debug session.
+- [x] Add `WorkoutViewModel.kt` and `WorkoutActivity.kt` in the app's workout package. Wire manual exercise and view selection, permission flow, camera positioning guidance, tracking status, pull-up bar calibration, overlay, and corrective cues.
+- [x] Expose pause, resume, reset, and finish. Discard in-flight results that belong to an old session or prior reset. Pause cancels an unfinished attempt and resume requires a fresh start position. Reset clears totals and analyzer state. Finish shows one workout summary.
+- [x] Test the full flow with fake pose input. Denied permission must offer recovery. Rotation or backgrounding must avoid duplicate analyzers and double counting. Overlay and summary must report the same completed, flagged, incomplete, and unassessable totals.
+- [x] Verify `.\gradlew.bat :core:test :app:testDebugUnitTest :app:assembleDebug`. A user can select and complete all three MVP exercises in a replay-backed debug session.
 
 ## Phase 5 — Bring over the existing prototype extras
 

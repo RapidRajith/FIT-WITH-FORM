@@ -22,7 +22,8 @@ internal data class Detection(val geometry: Geometry, val pose: PoseFrame)
 internal class CameraPoseSource(
     private val owner: LifecycleOwner,
     private val preview: PreviewView,
-    private val publish: (Detection) -> Unit,
+    private val generation: () -> Long,
+    private val publish: (Long, Detection) -> Unit,
     private val failure: (Problem) -> Unit
 ) : AutoCloseable {
     private val context = preview.context.applicationContext
@@ -68,6 +69,7 @@ internal class CameraPoseSource(
 
     private fun analyze(proxy: ImageProxy, front: Boolean) {
         try {
+            val token = generation()
             val ms = proxy.imageInfo.timestamp / 1_000_000
             val result = gate.process(ms, closed, proxy::close) {
                 val engine = detector ?: createDetector(context).also { detector = it }
@@ -87,7 +89,7 @@ internal class CameraPoseSource(
                     raw.recycle()
                 }
             } ?: return
-            main.execute { if (!closed) publish(result) }
+            main.execute { if (!closed && token == generation()) publish(token, result) }
         } catch (e: Exception) {
             report(e)
         } catch (e: LinkageError) {

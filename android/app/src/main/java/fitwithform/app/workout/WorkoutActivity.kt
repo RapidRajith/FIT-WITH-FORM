@@ -1,0 +1,411 @@
+package fitwithform.app.workout
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.widget.*
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.camera.view.PreviewView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import fitwithform.app.camera.*
+
+class WorkoutActivity : ComponentActivity() {
+    private val vm by viewModels<WorkoutViewModel>()
+    private lateinit var root: LinearLayout
+    private lateinit var preview: PreviewView
+    private lateinit var skeleton: SkeletonOverlay
+    private lateinit var status: TextView
+    private lateinit var action: TextView
+    private lateinit var toggle: TextView
+    private lateinit var liveTotal: TextView
+    private val numbers = mutableListOf<TextView>()
+    private var camera: CameraPoseSource? = null
+    private var geometry: Geometry? = null
+    private var visible = false
+    private val mint = Color.rgb(76, 235, 181)
+    private val ink = Color.rgb(11, 21, 28)
+    private val panel = Color.rgb(30, 46, 56)
+    private val muted = Color.rgb(176, 199, 210)
+    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        if (vm.stage == Stage.ACTIVE && !vm.demo) {
+            if (it) screen() else failed(Problem.PERMISSION)
+        }
+    }
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+    private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    private fun box(color: Int) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = dp(14).toFloat()
+    }
+    private fun label(value: String, size: Int, color: Int = Color.WHITE, bold: Boolean = false) =
+        TextView(this).apply {
+            text = value
+            textSize = size.toFloat()
+            setTextColor(color)
+            if (bold) typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER_VERTICAL
+        }
+    private fun button(value: String, primary: Boolean = false, click: () -> Unit) =
+        Button(this).apply {
+            text = value
+            isAllCaps = false
+            textSize = 15f
+            setTextColor(if (primary) ink else Color.WHITE)
+            background = box(if (primary) mint else panel)
+            minHeight = dp(50)
+            minimumWidth = 0
+            setPadding(dp(4), 0, dp(4), 0)
+            setOnClickListener { click() }
+        }
+    private fun LinearLayout.gap(height: Int) = addView(View(this@WorkoutActivity), 1, dp(height))
+    private fun row(vararg items: View) = LinearLayout(this).apply {
+        items.forEachIndexed { i, item ->
+            addView(item, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                if (i > 0) marginStart = dp(6)
+            })
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        root = column().apply { setBackgroundColor(ink) }
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(bars.left + dp(16), bars.top + dp(10), bars.right + dp(16), bars.bottom + dp(12))
+            insets
+        }
+        setContentView(root)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                when (vm.stage) {
+                    Stage.SETUP -> return finish()
+                    Stage.FINISHED -> vm.setup()
+                    Stage.ACTIVE -> vm.pause()
+                    Stage.PAUSED -> vm.finish()
+                }
+                screen()
+            }
+        })
+        screen()
+    }
+
+    private fun screen() {
+        stopInput()
+        numbers.clear()
+        root.removeAllViews()
+        when (vm.stage) {
+            Stage.SETUP -> setup()
+            Stage.FINISHED -> summary()
+            else -> workout()
+        }
+    }
+
+    private fun page(): LinearLayout {
+        val content = column()
+        root.addView(ScrollView(this).apply { addView(content, -1, -2) }, -1, -1)
+        content.gap(18)
+        content.addView(label("FIT WITH FORM", 14, mint, true))
+        content.gap(14)
+        return content
+    }
+
+    private fun guidance() = when {
+        vm.exercise == Exercise.PULL -> "Face the camera. Keep the bar and arms visible. Tap the bar in the preview, then start from a hang."
+        vm.front && vm.exercise == Exercise.SQUAT -> "Face the camera. Stand upright with both feet and knees visible."
+        vm.front -> "Place the camera in front of your head. Start with both arms straight."
+        vm.exercise == Exercise.SQUAT -> "Turn your ${vm.side} side to the camera. Keep your whole body and feet visible."
+        else -> "Turn your ${vm.side} side to the camera. Start in a straight plank with hands and feet visible."
+    }
+
+    private fun setup() {
+        val page = page()
+        fun heading(value: String) {
+            page.gap(24)
+            page.addView(label(value, 14, muted, true))
+            page.gap(9)
+        }
+        fun select(type: Exercise = vm.exercise, front: Boolean = vm.front, side: String = vm.side) {
+            vm.select(type, front, side)
+            screen()
+        }
+        page.addView(label("Start a workout", 31, bold = true))
+        heading("Exercise")
+        page.addView(row(*Exercise.entries.map { type ->
+            button(type.title, type == vm.exercise) { select(type) }
+        }.toTypedArray()))
+        heading("Camera angle")
+        if (vm.exercise == Exercise.PULL) page.addView(label("Front view required", 17))
+        else page.addView(row(button("Front", vm.front) { select(front = true) },
+                              button("Side", !vm.front) { select(front = false) }))
+        if (!vm.front || vm.exercise == Exercise.PULL) {
+            heading(if (vm.front) "Arm to track" else "Side facing camera")
+            page.addView(row(button("Left", vm.side == "left") { select(side = "left") },
+                             button("Right", vm.side == "right") { select(side = "right") }))
+        }
+        page.gap(24)
+        page.addView(label(guidance(), 16).apply {
+            background = box(panel)
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+        })
+        page.gap(28)
+        page.addView(button("Start camera workout", true) { vm.start(false); screen() })
+        page.gap(10)
+        page.addView(button("Run demo") { vm.start(true); screen() })
+        page.gap(10)
+        page.addView(label("Demo uses simulated movements. No camera needed.", 13, muted))
+    }
+
+    private fun counters(): View {
+        val fields = listOf("Unflagged", "Flagged", "Incomplete", "Unclear").mapIndexed { i, title ->
+            column().apply {
+                val value = label("0", 24, if (i == 0) mint else Color.WHITE, true)
+                numbers.add(value)
+                value.gravity = Gravity.CENTER
+                addView(value)
+                addView(label(title, 12, muted).apply { gravity = Gravity.CENTER })
+            }
+        }
+        return row(*fields.toTypedArray()).apply {
+            background = box(panel)
+            setPadding(0, dp(10), 0, dp(10))
+        }
+    }
+
+    private fun updateCounts() {
+        val t = vm.totals
+        if (vm.stage != Stage.FINISHED && liveTotal.text != "${t.completed} reps") {
+            liveTotal.text = "${t.completed} reps"
+        }
+        listOf(t.clean, t.flagged, t.incomplete, t.unknown).forEachIndexed { i, count ->
+            if (numbers[i].text.toString() != count.toString()) numbers[i].text = count.toString()
+        }
+    }
+
+    private fun summary() {
+        val page = page()
+        page.addView(label(if (vm.demo) "Demo summary" else "Workout summary", 30, bold = true))
+        page.gap(12)
+        page.addView(label(description(), 17, muted))
+        page.gap(26)
+        page.addView(label("${vm.totals.completed} reps", 44, mint, true))
+        page.addView(label("Completed, including flagged reps", 15, muted))
+        page.gap(18)
+        page.addView(counters())
+        updateCounts()
+        page.gap(16)
+        page.addView(label("Unclear attempts lost tracking. Unflagged reps had no detected errors in the available checks.", 15, muted))
+        page.gap(32)
+        page.addView(button("New workout", true) { vm.setup(); screen() })
+    }
+
+    private fun description() = vm.exercise.title + "  /  " +
+        (if (vm.front) "Front" else "Side") +
+        (if (!vm.front || vm.exercise == Exercise.PULL) " • ${vm.side}" else "")
+
+    private fun workout() {
+        val wide = resources.configuration.screenWidthDp > resources.configuration.screenHeightDp
+        val body = if (wide) LinearLayout(this) else column()
+        root.addView(body, -1, -1)
+        preview = PreviewView(this).apply {
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+            if (vm.demo) visibility = View.INVISIBLE
+        }
+        skeleton = SkeletonOverlay(this)
+        val surface = FrameLayout(this).apply {
+            background = box(Color.rgb(16, 31, 40))
+            clipToOutline = true
+            addView(preview, -1, -1)
+            addView(skeleton, -1, -1)
+        }
+        val controls = column()
+        if (wide) {
+            body.addView(surface, LinearLayout.LayoutParams(0, -1, 1f))
+            body.addView(ScrollView(this).apply { addView(controls, -1, -2) }, dp(340), -1)
+            controls.setPadding(dp(12), 0, 0, 0)
+        } else {
+            body.addView(surface, LinearLayout.LayoutParams(-1, 0, 1f))
+            body.addView(controls, -1, -2)
+        }
+        controls.gap(10)
+        val heading = LinearLayout(this)
+        heading.addView(label((if (vm.demo) "DEMO" else "CAMERA") + "   /   " + description(), 14, mint, true),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        liveTotal = label("", 17, bold = true)
+        heading.addView(liveTotal)
+        controls.addView(heading)
+        controls.gap(8)
+        controls.addView(counters())
+        updateCounts()
+        status = label("", 15).apply {
+            minLines = 3
+            gravity = Gravity.CENTER
+            setPadding(0, dp(6), 0, dp(6))
+        }
+        controls.addView(status)
+        action = button("") {}.apply { visibility = View.GONE }
+        controls.addView(action)
+        toggle = button(if (vm.stage == Stage.PAUSED) "Resume" else "Pause") {
+            if (vm.stage == Stage.ACTIVE) vm.pause() else vm.resume()
+            screen()
+        }
+        controls.gap(8)
+        controls.addView(row(toggle, button("Reset") { vm.reset(); screen() },
+                            button("Finish", true) { vm.finish(); screen() }))
+        skeleton.setOnTouchListener { v, event ->
+            if (!vm.demo && vm.exercise == Exercise.PULL && event.action == MotionEvent.ACTION_UP) {
+                skeleton.calibrate(event.x, event.y)
+                skeleton.barY?.let {
+                    vm.calibrate(it)
+                    updateStatus()
+                }
+                v.performClick()
+            }
+            true
+        }
+        surface.addOnLayoutChangeListener { v, l, t, r, b, ol, ot, or, ob ->
+            if (v.isAttachedToWindow && (r-l != or-ol || b-t != ob-ot)) {
+                if (camera != null) {
+                    stopInput()
+                    vm.freshInput()
+                }
+                v.post { if (v.isAttachedToWindow) startInput() }
+            }
+        }
+        if (vm.stage == Stage.PAUSED) {
+            status.text = "Paused. Resume from the starting position."
+            surface.addView(label("Paused", 26, mint, true).apply {
+                gravity = Gravity.CENTER
+            }, -1, -1)
+        }
+    }
+
+    private fun updateStatus() {
+        updateCounts()
+        val message = when {
+            vm.needsBar -> "Tap the pull-up bar to calibrate."
+            !vm.tracking && vm.exercise == Exercise.PULL && !vm.demo ->
+                "Bar marked. Face the camera with your arms and face visible."
+            !vm.tracking -> "Tracking lost. " + guidance()
+            vm.cue.isNotEmpty() -> vm.cue
+            else -> "Tracking • Start from the ready position"
+        }
+        if (status.text != message) status.text = message
+    }
+
+    private val playback = object : Runnable {
+        override fun run() {
+            if (!visible || !vm.demo || vm.stage != Stage.ACTIVE) return
+            if (vm.demoIndex >= Demo.size) {
+                status.text = "Demo complete. Finish to review or reset to replay."
+                toggle.isEnabled = false
+                toggle.alpha = 0.45f
+                return
+            }
+            val frame = Demo.frame(vm)
+            val width = skeleton.width
+            val height = skeleton.height
+            val scale = minOf(width / 420.0, height / 530.0)
+            val points = frame.landmarks.mapValues { (_, p) ->
+                p.copy(x = width / 2 + (p.x - 200) * scale, y = height / 2 + (p.y - 250) * scale)
+            }
+            val display = Geometry(width, height, 0, false, 0, 0, width, height)
+            skeleton.show(Detection(display, frame.copy(landmarks = points)))
+            if (vm.exercise == Exercise.PULL) skeleton.demoBar(height / 2 + (Demo.BAR - 250) * scale)
+            vm.accept(vm.generation, frame)
+            updateStatus()
+            root.postDelayed(this, Demo.STEP)
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        visible = true
+        root.post { startInput() }
+    }
+
+    override fun onStop() {
+        visible = false
+        stopInput()
+        if (vm.stage == Stage.ACTIVE) vm.pause()
+        super.onStop()
+    }
+
+    override fun onRestart() {
+        super.onRestart()
+        if (vm.stage == Stage.PAUSED) screen()
+    }
+
+    private fun stopInput() {
+        root.removeCallbacks(playback)
+        camera?.close()
+        camera = null
+        geometry = null
+        if (::skeleton.isInitialized) skeleton.show(null)
+    }
+
+    private fun permitted() = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+    private fun startInput() {
+        if (!visible || vm.stage != Stage.ACTIVE || camera != null ||
+            !skeleton.isAttachedToWindow || skeleton.width == 0 || skeleton.height == 0) return
+        if (vm.demo) {
+            root.removeCallbacks(playback)
+            root.post(playback)
+            return
+        }
+        if (action.visibility == View.VISIBLE) return
+        if (!permitted()) {
+            prompt("Allow camera access for offline tracking.", "Allow camera") {
+                permission.launch(Manifest.permission.CAMERA)
+            }
+            return
+        }
+        status.text = "Starting offline tracking…"
+        val source = CameraPoseSource(this, preview, { vm.generation }, { token, result ->
+            if (geometry != null && result.geometry != geometry) {
+                vm.freshInput()
+            }
+            geometry = result.geometry
+            skeleton.show(result)
+            vm.accept(token, result.pose)
+            updateStatus()
+        }, ::failed)
+        camera = source
+        tryCamera(permitted()) { source.start() }?.let(::failed)
+    }
+
+    private fun failed(problem: Problem) {
+        stopInput()
+        vm.freshInput()
+        when (problem) {
+            Problem.PERMISSION -> prompt("Camera access is off. Enable it in app settings.", "Open settings") {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            }
+            Problem.CAMERA -> prompt("Camera unavailable. Close other camera apps.", "Retry") { screen() }
+            Problem.MODEL -> prompt("Could not load the offline pose model.", "Retry") { screen() }
+            Problem.INFERENCE -> prompt("Pose processing stopped.", "Retry") { screen() }
+        }
+    }
+
+    private fun prompt(message: String, title: String, click: () -> Unit) {
+        status.text = message
+        action.text = title
+        action.visibility = View.VISIBLE
+        action.setOnClickListener { click() }
+    }
+}

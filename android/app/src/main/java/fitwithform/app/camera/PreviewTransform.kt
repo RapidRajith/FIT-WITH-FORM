@@ -39,7 +39,7 @@ data class Geometry(val rawWidth: Int, val rawHeight: Int, val rotation: Int, va
 class PreviewTransform(private val g: Geometry, private val width: Int, height: Int) {
     private val a = g.rotate(XY(g.left.toDouble(), g.top.toDouble()))
     private val b = g.rotate(XY(g.right.toDouble(), g.bottom.toDouble()))
-    private val scale = maxOf(width / kotlin.math.abs(b.x - a.x), height / kotlin.math.abs(b.y - a.y))
+    private val scale = minOf(width / kotlin.math.abs(b.x - a.x), height / kotlin.math.abs(b.y - a.y))
     private val dx = (width - (a.x + b.x) * scale) / 2
     private val dy = (height - (a.y + b.y) * scale) / 2
     private val mirror = g.mirrored

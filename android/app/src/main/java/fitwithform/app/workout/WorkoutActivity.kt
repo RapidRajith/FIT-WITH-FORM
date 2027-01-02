@@ -1,4 +1,4 @@
-package fitwithform.app.workout
+﻿package fitwithform.app.workout
 
 import android.Manifest
 import android.content.Intent
@@ -11,6 +11,8 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
+import android.graphics.Matrix
+import android.view.TextureView
 import android.view.View
 import android.widget.*
 import androidx.activity.ComponentActivity
@@ -30,6 +32,7 @@ class WorkoutActivity : ComponentActivity() {
     private var spoken = 0
     private lateinit var root: LinearLayout
     private lateinit var preview: PreviewView
+    private lateinit var videoView: TextureView
     private lateinit var skeleton: SkeletonOverlay
     private lateinit var status: TextView
     private lateinit var action: TextView
@@ -38,6 +41,8 @@ class WorkoutActivity : ComponentActivity() {
     private lateinit var repOverlay: RepOverlay
     private val numbers = mutableListOf<TextView>()
     private var camera: CameraPoseSource? = null
+    private var videoSource: VideoPoseSource? = null
+    private var videoUri: Uri? = null
     private val cameraPrefs by lazy { getSharedPreferences("camera", MODE_PRIVATE) }
     private var preferredLens: Lens = Lens.REAR
     private lateinit var flip: Button
@@ -49,8 +54,17 @@ class WorkoutActivity : ComponentActivity() {
     private val panel = Color.rgb(30, 46, 56)
     private val muted = Color.rgb(176, 199, 210)
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-        if (vm.stage == Stage.ACTIVE && !vm.demo) {
+        if (vm.stage == Stage.ACTIVE && !vm.demo && videoUri == null) {
             if (it) screen() else failed(Problem.PERMISSION)
+        }
+    }
+    private val pickVideo = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            videoUri = uri
+            val error = vm.invalidInput()
+            if (error != null) return@registerForActivityResult Toast.makeText(this, error, Toast.LENGTH_LONG).show()
+            vm.start(false)
+            screen()
         }
     }
 
@@ -226,12 +240,15 @@ class WorkoutActivity : ComponentActivity() {
             setOnCheckedChangeListener { _, value -> vm.voice = value }
         })
         fun begin(demo: Boolean, milestones: Boolean = false) {
+            videoUri = null
             val error = vm.invalidInput()
             if (error != null) return Toast.makeText(this, error, Toast.LENGTH_LONG).show()
             vm.start(demo, milestones)
             screen()
         }
         page.addView(row(button("Start camera", true) { begin(false) }, button("Run demo") { begin(true) }))
+        page.gap(8)
+        page.addView(button("Pick video") { pickVideo.launch("video/*") })
         page.gap(8)
         page.addView(button("Preview milestones  •  35 attempts") { begin(true, true) })
         page.gap(10)
@@ -352,6 +369,7 @@ class WorkoutActivity : ComponentActivity() {
     private fun workoutTitle(): String {
         val source = when {
             vm.demo -> "DEMO"
+            videoUri != null -> "VIDEO"
             preferredLens == Lens.REAR -> "Rear camera"
             else -> "Front camera"
         }
@@ -365,7 +383,10 @@ class WorkoutActivity : ComponentActivity() {
         preview = PreviewView(this).apply {
             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
             scaleType = PreviewView.ScaleType.FILL_CENTER
-            if (vm.demo) visibility = View.INVISIBLE
+            if (vm.demo || videoUri != null) visibility = View.INVISIBLE
+        }
+        videoView = TextureView(this@WorkoutActivity).apply {
+            visibility = if (videoUri != null) View.VISIBLE else View.GONE
         }
         skeleton = SkeletonOverlay(this)
         repOverlay = RepOverlay(this, if (vm.alternate) vm.variant + " " + vm.exercise.title else vm.exercise.title, vm.goal)
@@ -373,10 +394,11 @@ class WorkoutActivity : ComponentActivity() {
             background = box(Color.rgb(16, 31, 40))
             clipToOutline = true
             addView(preview, -1, -1)
+            addView(videoView, -1, -1)
             addView(skeleton, -1, -1)
             addView(repOverlay, -1, -1)
-            if (!vm.demo) {
-                flip = button("Flip ↻") {
+            if (!vm.demo && videoUri == null) {
+                flip = button("Flip ?") {
                     preferredLens = preferredLens.opposite()
                     vm.freshInput()
                     screen()
@@ -532,6 +554,8 @@ class WorkoutActivity : ComponentActivity() {
         speech?.close()
         speech = null
         root.removeCallbacks(playback)
+        videoSource?.close()
+        videoSource = null
         camera?.close()
         camera = null
         geometry = null
@@ -548,6 +572,35 @@ class WorkoutActivity : ComponentActivity() {
             root.post(playback)
             return
         }
+        val uri = videoUri
+        if (uri != null) {
+            if (videoSource != null) return
+            preview.visibility = View.INVISIBLE
+            videoView.visibility = View.VISIBLE
+            if (status.text.isEmpty()) status.text = "Analyzing video…"
+            videoSource = VideoPoseSource(this, videoView, uri, { vm.generation }, { vw, vh ->
+                val viewW = videoView.width.toFloat()
+                val viewH = videoView.height.toFloat()
+                if (viewW > 0 && viewH > 0) {
+                    val scale = minOf(viewW / vw, viewH / vh)
+                    val sx = vw * scale / viewW
+                    val sy = vh * scale / viewH
+                    val dx = (viewW - vw * scale) / 2f
+                    val dy = (viewH - vh * scale) / 2f
+                    videoView.setTransform(Matrix().apply {
+                        setScale(sx, sy)
+                        postTranslate(dx, dy)
+                    })
+                }
+            }, { token, result ->
+                skeleton.show(result, live = false)
+                vm.accept(token, result.pose)
+                updateStatus()
+            }, {
+                status.text = "Video complete. Finish to review or reset."
+            }, ::failed).also { it.start() }
+            return
+        }
         if (action.visibility == View.VISIBLE) return
         if (!permitted()) {
             prompt("Allow camera access for offline tracking.", "Allow camera") {
@@ -555,8 +608,6 @@ class WorkoutActivity : ComponentActivity() {
             }
             return
         }
-        // A longer cue can resize the preview. Keep it during the rebind so
-        // changing back to a short loading message doesn't trigger another resize.
         if (status.text.isEmpty()) status.text = "Starting offline tracking…"
         val source = CameraPoseSource(this, preview, preferredLens, { active, canFlip ->
             preferredLens = active
@@ -599,3 +650,6 @@ class WorkoutActivity : ComponentActivity() {
         action.setOnClickListener { click() }
     }
 }
+
+
+

@@ -1,4 +1,4 @@
-package fitwithform.app.camera
+﻿package fitwithform.app.camera
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -153,14 +153,14 @@ internal class CameraPoseSource(
             "left_hip right_hip left_knee right_knee left_ankle right_ankle left_heel " +
             "right_heel left_foot_index right_foot_index").split(" ")
 
-        private fun createDetector(context: Context): PoseLandmarker {
+        internal fun createDetector(context: Context): PoseLandmarker {
             val base = BaseOptions.builder().setModelAssetPath("pose_landmarker_lite.task").build()
             val options = PoseLandmarker.PoseLandmarkerOptions.builder().setBaseOptions(base)
                 .setRunningMode(RunningMode.VIDEO).setNumPoses(1).build()
             return PoseLandmarker.createFromOptions(context, options)
         }
 
-        private fun detect(engine: PoseLandmarker, bitmap: Bitmap, ms: Long): PoseFrame {
+        internal fun detect(engine: PoseLandmarker, bitmap: Bitmap, ms: Long): PoseFrame {
             val image = BitmapImageBuilder(bitmap).build()
             try {
                 val points = mutableMapOf<String, Point>()
